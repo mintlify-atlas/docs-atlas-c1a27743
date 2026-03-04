@@ -1,0 +1,61 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Fernet File Encryption",
+  "projectDescription": "A double-layer Fernet encryption tool for securing multiple files with unique keys per file.",
+  "theme": "aspen",
+  "primaryColor": "#63717a",
+  "lightColor": "#b3bcc1",
+  "darkColor": null,
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Usage",
+        "pages": [
+          "usage/encryption",
+          "usage/decryption",
+          "usage/key-management"
+        ]
+      },
+      {
+        "group": "Concepts",
+        "pages": [
+          "concepts/how-it-works",
+          "concepts/security",
+          "concepts/file-structure"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/encoded-script",
+          "reference/decoded-script",
+          "reference/troubleshooting"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Double-layer Fernet encryption for enhanced security",
+    "Unique key generation per file",
+    "GUI interface with tkinter for easy file selection",
+    "Support for multiple file operations in batch",
+    "Automatic logging of encryption operations",
+    "Complete file restoration with original names and extensions"
+  ],
+  "publicApiSurface": [
+    "encoded.py - Main encryption script",
+    "decoded.py - Main decryption script with GUI",
+    "nombre_unico() - Unique filename generator function",
+    "procesar_siguiente_archivo() - Process next file in queue",
+    "descifrar_archivo() - Core decryption function",
+    "usar_claves() - Key validation and decryption handler"
+  ]
+}
