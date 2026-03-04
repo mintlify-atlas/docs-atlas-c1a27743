@@ -1,97 +1,298 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Fernet File Encryption Documentation
+description: Secure your files with double-layer Fernet encryption
+mode: custom
 ---
 
-## Setting up
+<div className="relative bg-gradient-to-br from-[#0f1117] via-[#1a1d27] to-[#0f1117] dark:bg-gradient-to-br dark:from-[#0f1117] dark:via-[#1a1d27] dark:to-[#0f1117] bg-white py-20 overflow-hidden">
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(99,113,122,0.15),transparent_50%)]"></div>
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(179,188,193,0.1),transparent_50%)]"></div>
+  
+  <div className="relative max-w-6xl mx-auto px-6 sm:px-8">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6">
+          Secure Your Files with Double-Layer Encryption
+        </h1>
+        <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mb-8">
+          A powerful Python tool that protects your sensitive files using two layers of Fernet encryption, with unique keys generated for each file.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/quickstart" 
+            className="inline-flex items-center px-6 py-3 bg-[#63717a] hover:bg-[#4a5661] text-white font-semibold rounded-lg transition-colors"
+          >
+            Get Started
+            <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+          <a 
+            href="/installation" 
+            className="inline-flex items-center px-6 py-3 border border-gray-300 dark:border-gray-600 bg-white/10 dark:bg-white/5 hover:bg-white/20 dark:hover:bg-white/10 text-gray-900 dark:text-white font-semibold rounded-lg transition-colors"
+          >
+            Installation Guide
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#63717a]/20 to-[#b3bcc1]/20 blur-3xl"></div>
+          <div className="relative bg-[#1a1d27] dark:bg-[#1a1d27] bg-gray-50 rounded-2xl p-6 border border-gray-200 dark:border-[#27272a] shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-3 h-3 rounded-full bg-red-500"></div>
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            </div>
+            <pre className="text-sm text-gray-300 dark:text-gray-300 text-gray-800"><code>{`$ python encoded.py
+✅ Cifrado doble completado
+   para el archivo: document.pdf
 
-Get your documentation site up and running in minutes.
+Claves generadas:
+├── capa1/document_pdf.key
+└── capa2/document_pdf.key
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+Archivo cifrado guardado en:
+files_encoded/document_pdf.encoded`}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Quick Start</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+      Get your files encrypted in minutes with these simple steps
+    </p>
+  </div>
 
-Design a docs site that looks great and empowers your users.
+  <Steps>
+    <Step title="Install the cryptography library">
+      The tool requires Python's cryptography package for Fernet encryption.
+      
+      ```bash
+      pip install cryptography
+      ```
+      
+      <Note>tkinter comes pre-installed with Python on most systems</Note>
+    </Step>
+    
+    <Step title="Clone the repository">
+      Download the encryption scripts to your local machine.
+      
+      ```bash
+      git clone https://github.com/Linuxero18/cifrado_fernet.git
+      cd cifrado_fernet
+      ```
+    </Step>
+    
+    <Step title="Encrypt your first file">
+      Run the encryption script and select files through the GUI.
+      
+      ```bash
+      python encoded.py
+      ```
+      
+      The script will:
+      - Open a file selection dialog
+      - Generate two unique encryption keys per file
+      - Save encrypted files to `files_encoded/`
+      - Store keys in `keys/capa1/` and `keys/capa2/`
+      
+      <Accordion title="Example encryption output">
+        ```
+        ✅ Cifrado doble completado para el archivo: Desktop_report_pdf
+        --> ruta_origen: /home/user/Desktop
+        
+        Generated keys:
+        - keys/capa1/Desktop_report_pdf.key
+        - keys/capa2/Desktop_report_pdf.key
+        
+        Encrypted file saved:
+        - files_encoded/Desktop_report_pdf.encoded
+        ```
+      </Accordion>
+    </Step>
+    
+    <Step title="Decrypt when needed">
+      Use the decryption script with your saved keys.
+      
+      ```bash
+      python decoded.py
+      ```
+      
+      The GUI will prompt you to:
+      1. Select the `.encoded` file
+      2. Enter the capa2 key
+      3. Enter the capa1 key
+      4. Files are restored to `files_decoded/` with original names
+    </Step>
+  </Steps>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Key Features</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Enterprise-grade encryption with user-friendly design
+    </p>
+  </div>
 
-## Create beautiful pages
+  <CardGroup cols={2}>
+    <Card title="Double-Layer Security" icon="shield-halved" href="/concepts/how-it-works">
+      Two sequential Fernet encryption layers provide enhanced protection against unauthorized access
+    </Card>
+    <Card title="Unique Key Generation" icon="key" href="/usage/key-management">
+      Each file gets its own pair of encryption keys, ensuring isolated security
+    </Card>
+    <Card title="Intuitive GUI" icon="window" href="/usage/encryption">
+      Tkinter-based interface makes file selection simple for users of all technical levels
+    </Card>
+    <Card title="Batch Processing" icon="layer-group" href="/usage/encryption">
+      Encrypt or decrypt multiple files in a single operation
+    </Card>
+    <Card title="Automatic Logging" icon="file-lines" href="/concepts/file-structure">
+      All encryption operations are logged with timestamps and file paths
+    </Card>
+    <Card title="File Restoration" icon="clock-rotate-left" href="/usage/decryption">
+      Decrypted files are restored with original names and extensions intact
+    </Card>
+  </CardGroup>
+</div>
 
-Everything you need to create world-class documentation.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Explore by Topic</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Dive deeper into specific areas of the tool
+    </p>
+  </div>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <a 
+      href="/usage/encryption" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#63717a] dark:hover:border-[#63717a] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="h-48 bg-gradient-to-br from-[#63717a]/20 to-[#b3bcc1]/20 flex items-center justify-center overflow-hidden">
+        <svg className="w-24 h-24 text-[#63717a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <div className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Encryption Guide</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Learn how to encrypt files using the encoded.py script, including GUI navigation and key storage
+        </p>
+        <span className="text-sm font-medium text-[#63717a] group-hover:text-[#4a5661] dark:group-hover:text-[#b3bcc1]">
+          Read guide
+          <svg className="inline ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </span>
+      </div>
+    </a>
 
-## Need inspiration?
+    <a 
+      href="/usage/decryption" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#63717a] dark:hover:border-[#63717a] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="h-48 bg-gradient-to-br from-[#b3bcc1]/20 to-[#63717a]/20 flex items-center justify-center overflow-hidden">
+        <svg className="w-24 h-24 text-[#63717a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Decryption Guide</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Understand the decryption workflow, key input requirements, and batch file processing
+        </p>
+        <span className="text-sm font-medium text-[#63717a] group-hover:text-[#4a5661] dark:group-hover:text-[#b3bcc1]">
+          Read guide
+          <svg className="inline ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </span>
+      </div>
+    </a>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    <a 
+      href="/concepts/security" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#63717a] dark:hover:border-[#63717a] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="h-48 bg-gradient-to-br from-[#63717a]/30 to-[#63717a]/10 flex items-center justify-center overflow-hidden">
+        <svg className="w-24 h-24 text-[#63717a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+      </div>
+      <div className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Security Details</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Explore the cryptographic foundations, AES-128 implementation, and best practices
+        </p>
+        <span className="text-sm font-medium text-[#63717a] group-hover:text-[#4a5661] dark:group-hover:text-[#b3bcc1]">
+          Learn more
+          <svg className="inline ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </span>
+      </div>
+    </a>
+
+    <a 
+      href="/reference/encoded-script" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#63717a] dark:hover:border-[#63717a] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="h-48 bg-gradient-to-br from-[#b3bcc1]/30 to-[#b3bcc1]/10 flex items-center justify-center overflow-hidden">
+        <svg className="w-24 h-24 text-[#63717a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+        </svg>
+      </div>
+      <div className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Script Reference</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Complete technical reference for encoded.py and decoded.py functions and implementation
+        </p>
+        <span className="text-sm font-medium text-[#63717a] group-hover:text-[#4a5661] dark:group-hover:text-[#b3bcc1]">
+          View reference
+          <svg className="inline ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="bg-gradient-to-r from-[#63717a] to-[#4a5661] dark:from-[#63717a] dark:to-[#4a5661] bg-gray-100 rounded-2xl p-8 sm:p-12 text-center border border-gray-200 dark:border-transparent">
+    <h2 className="text-3xl font-bold text-white dark:text-white text-gray-900 mb-4">
+      Ready to secure your files?
+    </h2>
+    <p className="text-lg text-white/90 dark:text-white/90 text-gray-600 max-w-2xl mx-auto mb-8">
+      Start encrypting your sensitive documents with military-grade double-layer protection in just a few minutes
+    </p>
+    <div className="flex flex-wrap justify-center gap-4">
+      <a 
+        href="/quickstart" 
+        className="inline-flex items-center px-6 py-3 bg-white dark:bg-white bg-[#63717a] text-[#63717a] dark:text-[#63717a] text-white hover:bg-gray-100 dark:hover:bg-gray-100 hover:bg-[#4a5661] font-semibold rounded-lg transition-colors"
+      >
+        Get Started Now
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </a>
+      <a 
+        href="https://github.com/Linuxero18/cifrado_fernet" 
+        className="inline-flex items-center px-6 py-3 border-2 border-white/30 dark:border-white/30 border-[#63717a] bg-transparent text-white dark:text-white text-[#63717a] hover:bg-white/10 dark:hover:bg-white/10 hover:bg-[#63717a]/10 font-semibold rounded-lg transition-colors"
+      >
+        <svg className="mr-2 w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+        </svg>
+        View on GitHub
+      </a>
+    </div>
+  </div>
+</div>

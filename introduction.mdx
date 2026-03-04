@@ -1,0 +1,99 @@
+---
+title: Introduction
+description: Learn about Fernet File Encryption, a Python CLI tool that provides double-layer encryption for your sensitive files
+---
+
+## What is Fernet File Encryption?
+
+Fernet File Encryption is a Python CLI tool that provides **double-layer Fernet encryption** for files. Each file is encrypted twice with unique, automatically-generated keys, providing an additional layer of security for your sensitive documents.
+
+The tool includes an intuitive GUI built with `tkinter` that makes encrypting and decrypting multiple files straightforward, even for non-technical users.
+
+## How it works
+
+The encryption process applies two consecutive layers of Fernet encryption:
+
+1. **First encryption layer** - Your file is encrypted with a unique key (capa1)
+2. **Second encryption layer** - The result is encrypted again with another unique key (capa2)
+3. **Key storage** - Both keys are stored separately in the `keys/` directory
+4. **Encrypted output** - The double-encrypted file is saved with a `.encoded` extension
+
+Decryption reverses this process, requiring both keys in the correct order to restore your original file.
+
+## Why use double-layer encryption?
+
+Double-layer encryption provides enhanced security through:
+
+<Note>
+**Defense in depth** - Even if one encryption layer is compromised, your data remains protected by the second layer.
+</Note>
+
+- **Unique keys per file** - Every file gets two newly-generated keys that are never reused
+- **No key recovery** - Without the correct keys, encrypted files cannot be recovered
+- **Military-grade encryption** - Fernet uses AES 128-bit in CBC mode with HMAC authentication
+- **Zero-knowledge design** - Keys are stored locally; only you have access to them
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="GUI-based workflow" icon="window">
+    File dialogs for selecting files to encrypt or decrypt - no command memorization required
+  </Card>
+  
+  <Card title="Batch processing" icon="layer-group">
+    Encrypt or decrypt multiple files in a single operation
+  </Card>
+  
+  <Card title="Automatic key management" icon="key">
+    Keys are generated and organized automatically in dedicated directories
+  </Card>
+  
+  <Card title="Operation logging" icon="clipboard-list">
+    All encryption operations are logged to `logs_encoded.txt` for audit trails
+  </Card>
+</CardGroup>
+
+## Security properties
+
+The tool implements cryptographically secure encryption:
+
+- Keys are generated using `Fernet.generate_key()` (32 random bytes encoded in base64)
+- Each file receives unique, non-reusable keys for both encryption layers
+- Fernet encryption provides:
+  - **Confidentiality** - AES 128-bit symmetric encryption
+  - **Authentication** - HMAC-based message authentication
+  - **Timestamp verification** - Built-in message expiration support
+
+<Warning>
+**Critical: Protect your keys** - Store encryption keys in a secure location. Without them, you cannot recover your encrypted files. There is no key recovery mechanism.
+</Warning>
+
+## Use cases
+
+This tool is ideal for:
+
+- Encrypting sensitive documents, contracts, and personal information
+- Creating encrypted backups of important files
+- Protecting confidential data before cloud storage or transfer
+- Document management systems requiring enhanced security
+- Personal privacy protection for digital assets
+
+## Platform compatibility
+
+Fernet File Encryption works on:
+
+- Windows
+- Linux
+- macOS
+
+The tool uses Python's built-in `tkinter` library for the GUI, which is included by default on most Python installations.
+
+## Next steps
+
+<Card title="Installation" icon="download" href="/installation">
+  Install Python dependencies and set up the tool
+</Card>
+
+<Card title="Quick start" icon="rocket" href="/quickstart">
+  Encrypt and decrypt your first file in minutes
+</Card>

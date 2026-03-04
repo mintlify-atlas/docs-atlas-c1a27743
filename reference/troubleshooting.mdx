@@ -1,0 +1,541 @@
+---
+title: 'Troubleshooting'
+description: 'Common issues and solutions for Fernet File Encryption'
+---
+
+## Overview
+
+This page covers common issues you may encounter when using the Fernet File Encryption scripts and their solutions.
+
+---
+
+## Installation Issues
+
+<Accordion title='Error: No module named "cryptography"'>
+  **Problem**: Python cannot find the `cryptography` package.
+
+  **Error Message**:
+  ```
+  ModuleNotFoundError: No module named 'cryptography'
+  ```
+
+  **Solution**:
+  
+  Install the cryptography package using pip:
+  ```bash
+  pip install cryptography
+  ```
+
+  If you're using Python 3 explicitly:
+  ```bash
+  pip3 install cryptography
+  ```
+
+  For virtual environments:
+  ```bash
+  # Activate your virtual environment first
+  source venv/bin/activate  # Linux/Mac
+  venv\Scripts\activate     # Windows
+  
+  # Then install
+  pip install cryptography
+  ```
+
+  **Verification**:
+  ```bash
+  python -c "from cryptography.fernet import Fernet; print('Success!')"
+  ```
+</Accordion>
+
+<Accordion title='Error: No module named "_tkinter"'>
+  **Problem**: tkinter GUI library is not installed or not available.
+
+  **Error Message**:
+  ```
+  ModuleNotFoundError: No module named '_tkinter'
+  ```
+  or
+  ```
+  ImportError: No module named _tkinter
+  ```
+
+  **Solution**:
+
+  **Ubuntu/Debian**:
+  ```bash
+  sudo apt-get install python3-tk
+  ```
+
+  **Fedora/RHEL/CentOS**:
+  ```bash
+  sudo dnf install python3-tkinter
+  ```
+
+  **macOS** (should be included, but if needed):
+  ```bash
+  brew install python-tk
+  ```
+
+  **Windows**: tkinter is included with Python - reinstall Python from [python.org](https://www.python.org/) with "tcl/tk and IDLE" option checked.
+
+  **Verification**:
+  ```bash
+  python -c "import tkinter; print('tkinter available')"
+  ```
+</Accordion>
+
+---
+
+## Encryption Issues (encoded.py)
+
+<Accordion title='Error: Permission denied when reading file'>
+  **Problem**: The script cannot read the selected file due to insufficient permissions.
+
+  **Error Message**:
+  ```
+  PermissionError: [Errno 13] Permission denied: '/path/to/file.pdf'
+  ```
+
+  **Solution**:
+
+  1. **Check file permissions**:
+     ```bash
+     ls -l /path/to/file.pdf
+     ```
+
+  2. **Grant read permissions**:
+     ```bash
+     chmod +r /path/to/file.pdf
+     ```
+
+  3. **Run script with appropriate user**: Ensure you're running the script as a user with read access to the file.
+
+  4. **For system files**: Use sudo (not recommended for encryption scripts):
+     ```bash
+     sudo python encoded.py
+     ```
+</Accordion>
+
+<Accordion title='Error: No space left on device'>
+  **Problem**: Insufficient disk space to write encrypted files or keys.
+
+  **Error Message**:
+  ```
+  OSError: [Errno 28] No space left on device
+  ```
+
+  **Solution**:
+
+  1. **Check available space**:
+     ```bash
+     df -h .
+     ```
+
+  2. **Free up disk space**: Delete unnecessary files or move files to another drive.
+
+  3. **Change output directory**: Modify the script to write to a different location:
+     ```python
+     # In encoded.py, change these lines:
+     os.makedirs("/path/to/larger/drive/keys", exist_ok=True)
+     os.makedirs("/path/to/larger/drive/files_encoded", exist_ok=True)
+     ```
+
+  <Note>
+  Encrypted files are roughly the same size as originals, plus ~100 bytes overhead per file.
+  </Note>
+</Accordion>
+
+<Accordion title='No files being processed after selection'>
+  **Problem**: File dialog appears but no encryption happens.
+
+  **Possible Causes & Solutions**:
+
+  1. **User canceled dialog**:
+     - The script exits silently if you click "Cancel" in the file dialog
+     - Solution: Run the script again and select files
+
+  2. **Silent error in script**:
+     - Check console output for error messages
+     - Look for `logs_encoded.txt` to see if any files were processed
+
+  3. **Large files taking time**:
+     - Very large files may take time to encrypt
+     - Wait for console output: `"✅ Cifrado doble completado..."`
+
+  <Tip>
+  The script processes files sequentially and shows progress in the console for each file.
+  </Tip>
+</Accordion>
+
+<Accordion title='Error: FileExistsError for encrypted file'>
+  **Problem**: Attempting to encrypt a file that's already been encrypted with the same name.
+
+  **Error Message**:
+  ```
+  FileExistsError: [Errno 17] File exists: './files_encoded/Documents_report_pdf.encoded'
+  ```
+
+  **Solution**:
+
+  1. **Check if file already exists**:
+     ```bash
+     ls -la files_encoded/
+     ```
+
+  2. **Remove or rename existing encrypted file**:
+     ```bash
+     mv files_encoded/Documents_report_pdf.encoded files_encoded/Documents_report_pdf.encoded.backup
+     ```
+
+  3. **Delete if it's a duplicate**:
+     ```bash
+     rm files_encoded/Documents_report_pdf.encoded
+     ```
+
+  <Warning>
+  Make sure you have the keys for any existing encrypted files before deleting them!
+  </Warning>
+</Accordion>
+
+---
+
+## Decryption Issues (decoded.py)
+
+<Accordion title='Error: Invalid key format'>
+  **Problem**: The provided key doesn't match Fernet's required format.
+
+  **Error Message**:
+  ```
+  ValueError: Fernet key must be 32 url-safe base64-encoded bytes.
+  ```
+  or
+  ```
+  ❌ Clave inválida: Fernet key must be 32 url-safe base64-encoded bytes.
+  ```
+
+  **Solution**:
+
+  1. **Verify key format**: Fernet keys should be 44 characters long, base64-encoded.
+     
+     Valid example:
+     ```
+     mGQB5YQ3kEZJ8y0lX1rL7p9vN3cW4bA5tH6sK2xM8dE=
+     ```
+
+  2. **Read key from file**:
+     ```bash
+     cat keys/capa1/Documents_report_pdf.key
+     ```
+
+  3. **Copy key exactly**: Include the entire key with trailing `=` if present.
+
+  4. **Check for whitespace**: Remove any leading/trailing spaces or newlines.
+
+  <Note>
+  Keys are automatically stripped in the script (decoded.py:104-105), but extra characters can still cause issues.
+  </Note>
+</Accordion>
+
+<Accordion title='Error: Decryption failed with correct keys'>
+  **Problem**: Keys appear correct but decryption still fails.
+
+  **Error Message**:
+  ```
+  cryptography.fernet.InvalidToken
+  ```
+  or
+  ```
+  ❌ Error al descifrar {filename}
+  ```
+
+  **Possible Causes & Solutions**:
+
+  1. **Wrong key order**:
+     - Ensure you're entering keys in correct order:
+       - **First field**: Layer 2 key (from `keys/capa2/`)
+       - **Second field**: Layer 1 key (from `keys/capa1/`)
+
+  2. **Wrong keys for file**:
+     - Each file has unique keys
+     - Verify you're using keys matching the filename:
+       ```bash
+       # For Documents_report_pdf.encoded
+       cat keys/capa1/Documents_report_pdf.key
+       cat keys/capa2/Documents_report_pdf.key
+       ```
+
+  3. **Corrupted encrypted file**:
+     - Check if the `.encoded` file is intact:
+       ```bash
+       ls -lh files_encoded/Documents_report_pdf.encoded
+       ```
+     - Compare with logs to verify successful encryption
+
+  4. **Corrupted key file**:
+     - Keys should be exactly 44 bytes
+     - Check key file size:
+       ```bash
+       wc -c keys/capa1/Documents_report_pdf.key
+       # Should output: 44
+       ```
+</Accordion>
+
+<Accordion title='Warning: "Selecciona archivos .encoded válidos"'>
+  **Problem**: No valid `.encoded` files were selected.
+
+  **Cause**: The script filters for files ending in `.encoded` (decoded.py:12).
+
+  **Solution**:
+
+  1. **Verify file extension**:
+     ```bash
+     ls -la files_encoded/
+     ```
+
+  2. **Ensure files have `.encoded` extension**:
+     - Correct: `Documents_report_pdf.encoded`
+     - Incorrect: `Documents_report_pdf`, `report.pdf.encrypted`
+
+  3. **Select from correct directory**: Navigate to `files_encoded/` in the file dialog.
+
+  <Tip>
+  You can select multiple `.encoded` files at once for batch processing.
+  </Tip>
+</Accordion>
+
+<Accordion title='GUI window not appearing'>
+  **Problem**: The decryption GUI window doesn't appear after file selection.
+
+  **Possible Causes & Solutions**:
+
+  1. **Window hidden behind other windows**:
+     - Check taskbar/dock for the application
+     - Use Alt+Tab (Windows/Linux) or Cmd+Tab (macOS) to find the window
+
+  2. **Display/Monitor issues**:
+     - Window may be opening on a disconnected monitor
+     - Solution: Modify decoded.py to force position:
+       ```python
+       # After line 194
+       window.geometry("600x450+100+100")  # Opens at x=100, y=100
+       ```
+
+  3. **Script exited early**:
+     - Check if you selected valid `.encoded` files
+     - Look for warning dialog before GUI appears
+
+  4. **tkinter initialization issue**:
+     - Run script from terminal to see error messages:
+       ```bash
+       python decoded.py
+       ```
+</Accordion>
+
+<Accordion title='Error: Empty key fields warning'>
+  **Problem**: Attempting to decrypt without entering keys.
+
+  **Warning Dialog**:
+  ```
+  Campos vacíos
+  Debes ingresar ambas claves.
+  ```
+
+  **Solution**:
+
+  1. **Enter both keys**: Both layer 1 and layer 2 keys are required (decoded.py:107-109).
+
+  2. **Read keys from files**:
+     ```bash
+     # Display layer 2 key
+     cat keys/capa2/Documents_report_pdf.key
+     
+     # Display layer 1 key
+     cat keys/capa1/Documents_report_pdf.key
+     ```
+
+  3. **Copy and paste**: Select the entire key output and paste into the GUI fields.
+
+  <Warning>
+  Do not add extra characters, spaces, or line breaks when pasting keys.
+  </Warning>
+</Accordion>
+
+---
+
+## Key Management Issues
+
+<Accordion title='Lost or missing keys'>
+  **Problem**: Cannot find encryption keys for a file.
+
+  **Impact**: Without both keys, **the encrypted file cannot be recovered**.
+
+  **Prevention**:
+
+  1. **Backup keys immediately after encryption**:
+     ```bash
+     # Create backup directory
+     mkdir -p ~/backups/encryption_keys
+     
+     # Copy all keys
+     cp -r keys/* ~/backups/encryption_keys/
+     ```
+
+  2. **Store keys separately**: Keep keys in a different location from encrypted files.
+
+  3. **Use key management tools**: Consider password managers or secure key storage.
+
+  4. **Check logs**: Review `logs_encoded.txt` to see which files were encrypted and when.
+
+  <Warning>
+  **CRITICAL**: Fernet encryption is not reversible without keys. There is no "password recovery" option.
+  </Warning>
+
+  **If keys are truly lost**:
+  - The encrypted file is **permanently unrecoverable**
+  - No brute force or cryptanalysis method is practical
+  - Always maintain backups of original files before encryption
+</Accordion>
+
+<Accordion title='Key file corruption'>
+  **Problem**: Key file exists but appears corrupted or invalid.
+
+  **Diagnosis**:
+
+  1. **Check key file size**:
+     ```bash
+     ls -lh keys/capa1/Documents_report_pdf.key
+     # Should be 44 bytes
+     ```
+
+  2. **View key content**:
+     ```bash
+     cat keys/capa1/Documents_report_pdf.key
+     # Should be base64 string like: mGQB5YQ3kEZJ8y0lX1rL7p9vN3cW4bA5tH6sK2xM8dE=
+     ```
+
+  3. **Check for binary data**:
+     ```bash
+     file keys/capa1/Documents_report_pdf.key
+     # Should show: ASCII text
+     ```
+
+  **Recovery**:
+
+  - If you have a backup: Restore from backup
+  - If key was copied elsewhere: Re-copy the correct key
+  - If no backup exists: File is unrecoverable
+
+  <Note>
+  Keys are written in binary mode (encoded.py:39-43) but contain base64-encoded text.
+  </Note>
+</Accordion>
+
+<Accordion title='Organizing keys for multiple files'>
+  **Problem**: Difficult to match keys with encrypted files when processing many files.
+
+  **Solution**:
+
+  The script automatically organizes keys by filename:
+
+  ```
+  Encrypted file:  files_encoded/Documents_report_pdf.encoded
+  Layer 1 key:     keys/capa1/Documents_report_pdf.key
+  Layer 2 key:     keys/capa2/Documents_report_pdf.key
+  ```
+
+  **Best Practices**:
+
+  1. **Keep directory structure intact**: Don't rename key files
+
+  2. **Use logs**: Check `logs_encoded.txt` for file-to-key mappings:
+     ```bash
+     grep "Documents_report" logs_encoded.txt
+     ```
+
+  3. **Create index**: Generate a key index file:
+     ```bash
+     for f in files_encoded/*.encoded; do
+       base=$(basename "$f" .encoded)
+       echo "File: $f"
+       echo "  Layer 1: keys/capa1/${base}.key"
+       echo "  Layer 2: keys/capa2/${base}.key"
+       echo ""
+     done > key_index.txt
+     ```
+
+  4. **Backup with structure**: Maintain the directory structure when backing up:
+     ```bash
+     tar -czf backup_$(date +%Y%m%d).tar.gz keys/ files_encoded/ logs_encoded.txt
+     ```
+</Accordion>
+
+---
+
+## Performance Issues
+
+<Accordion title='Slow encryption of large files'>
+  **Problem**: Encryption takes a long time for large files.
+
+  **Cause**: The script reads entire files into memory (encoded.py:30-31).
+
+  **Expected Performance**:
+  - Small files (< 10MB): Nearly instant
+  - Medium files (10MB - 100MB): A few seconds
+  - Large files (100MB - 1GB): 10-60 seconds
+  - Very large files (> 1GB): Several minutes
+
+  **Solutions**:
+
+  1. **Be patient**: Watch console for progress messages
+
+  2. **Process smaller batches**: Select fewer files at once
+
+  3. **Monitor progress**: Check `logs_encoded.txt` in real-time:
+     ```bash
+     tail -f logs_encoded.txt
+     ```
+
+  4. **For very large files**: Consider implementing streaming encryption (requires modifying the script)
+
+  <Tip>
+  Double encryption adds minimal overhead - most time is spent in I/O operations.
+  </Tip>
+</Accordion>
+
+<Accordion title='GUI becomes unresponsive during batch decryption'>
+  **Problem**: The decoded.py GUI freezes when processing multiple files.
+
+  **Cause**: All operations run on the main GUI thread.
+
+  **Workaround**:
+
+  1. **Process files individually**: Select one file at a time in the initial dialog
+
+  2. **Wait for completion**: Don't click repeatedly - the GUI will respond when done
+
+  3. **Monitor console**: Console output shows actual progress:
+     ```
+     ✅ Archivo restaurado correctamente: ./files_decoded/report.pdf
+     ```
+
+  <Note>
+  This is a limitation of the current implementation. Future versions could use threading to improve responsiveness.
+  </Note>
+</Accordion>
+
+---
+
+## Additional Resources
+
+<CardGroup cols={2}>
+  <Card title="encoded.py Reference" icon="lock" href="/reference/encoded-script">
+    Technical details on the encryption script
+  </Card>
+  <Card title="decoded.py Reference" icon="unlock" icon-type="duotone" href="/reference/decoded-script">
+    Technical details on the decryption script
+  </Card>
+</CardGroup>
+
+<Tip>
+Still having issues? Check the console output for detailed error messages, or review the source code in `~/workspace/source/`.
+</Tip>

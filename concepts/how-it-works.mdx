@@ -1,0 +1,236 @@
+---
+title: 'How It Works'
+description: 'Understanding the double-layer Fernet encryption process'
+---
+
+## Overview
+
+The Fernet File Encryption tool implements a **double-layer encryption strategy** where each file is encrypted twice using two separate Fernet keys. This approach provides an additional security layer beyond standard single-key encryption.
+
+## What is Fernet?
+
+Fernet is a symmetric encryption specification that provides:
+
+- **AES-128 encryption** in CBC (Cipher Block Chaining) mode
+- **HMAC authentication** using SHA-256 for message integrity
+- **Timestamp verification** to ensure message freshness
+- **Base64 URL-safe encoding** for easy key and token storage
+
+Fernet is part of the `cryptography` library and guarantees that encrypted data cannot be manipulated or read without the key.
+
+<Info>
+Fernet uses authenticated encryption, meaning it protects both the confidentiality and integrity of your data. Any tampering with the encrypted file will be detected during decryption.
+</Info>
+
+## Why Two Layers?
+
+The double-layer approach provides several security benefits:
+
+1. **Defense in Depth** - Even if one encryption layer is compromised, the second layer protects the data
+2. **Key Separation** - Different keys for each layer reduce the risk of total compromise
+3. **Enhanced Key Management** - Keys can be stored separately or distributed to different parties
+4. **Increased Complexity** - Attackers must break two independent encryption layers
+
+## Encryption Flow
+
+The encryption process follows this sequence:
+
+```mermaid
+graph LR
+    A[Original File] --> B[Read Binary Data]
+    B --> C[First Encryption - Capa 1]
+    C --> D[Second Encryption - Capa 2]
+    D --> E[Save .encoded File]
+    
+    style A fill:#e1f5ff
+    style E fill:#c8e6c9
+```
+
+### Step-by-Step Encryption Process
+
+**1. Key Generation** (encoded.py:24-28)
+
+```python
+key_capa1 = Fernet.generate_key()
+fernet1 = Fernet(key_capa1)
+
+key_capa2 = Fernet.generate_key()
+fernet2 = Fernet(key_capa2)
+```
+
+Two unique 32-byte keys are generated using `Fernet.generate_key()`, which produces cryptographically secure random keys.
+
+**2. File Reading** (encoded.py:30-31)
+
+```python
+with open(ruta, 'rb') as f:
+    file = f.read()
+```
+
+The original file is read in binary mode to preserve all data types (images, PDFs, executables, etc.).
+
+**3. First Layer Encryption** (encoded.py:33)
+
+```python
+first_encryption = fernet1.encrypt(file)
+```
+
+The file data is encrypted with the first Fernet key (capa1). This produces a base64-encoded ciphertext with HMAC signature.
+
+**4. Second Layer Encryption** (encoded.py:34)
+
+```python
+second_encryption = fernet2.encrypt(first_encryption)
+```
+
+The already-encrypted data is encrypted again with the second Fernet key (capa2), creating a double-wrapped ciphertext.
+
+**5. Save Encrypted File** (encoded.py:36-37)
+
+```python
+with open(f'./files_encoded/{name_file}.encoded', 'wb') as f:
+    f.write(second_encryption)
+```
+
+The double-encrypted data is saved with the `.encoded` extension.
+
+**6. Save Keys** (encoded.py:39-43)
+
+Both keys are saved separately in their respective directories:
+- `keys/capa1/{name_file}.key` - First layer key
+- `keys/capa2/{name_file}.key` - Second layer key
+
+## Decryption Flow
+
+Decryption reverses the encryption process, removing layers in the opposite order:
+
+```mermaid
+graph LR
+    A[.encoded File] --> B[Read Encrypted Data]
+    B --> C[First Decryption - Capa 2]
+    C --> D[Second Decryption - Capa 1]
+    D --> E[Restore Original File]
+    
+    style A fill:#ffccbc
+    style E fill:#c8e6c9
+```
+
+### Step-by-Step Decryption Process
+
+**1. Key Input** (decoded.py:112-119)
+
+```python
+if isinstance(key2, str):
+    key2 = key2.encode()
+if isinstance(key1, str):
+    key1 = key1.encode()
+
+fernet2 = Fernet(key2)
+fernet1 = Fernet(key1)
+```
+
+The user provides both keys through the GUI, which are then converted to bytes and used to create Fernet instances.
+
+**2. Read Encrypted File** (decoded.py:151-152)
+
+```python
+with open(ruta, 'rb') as f:
+    file = f.read()
+```
+
+The double-encrypted file is read in binary mode.
+
+**3. First Decryption - Remove Outer Layer** (decoded.py:155)
+
+```python
+first_decryption = fernet2.decrypt(file)
+```
+
+The outer encryption layer (capa2) is removed first. Fernet automatically verifies the HMAC signature and timestamp.
+
+<Warning>
+Decryption order is critical! The outer layer (capa2) must be decrypted first, then the inner layer (capa1). Reversing this order will fail.
+</Warning>
+
+**4. Second Decryption - Remove Inner Layer** (decoded.py:156)
+
+```python
+second_decryption = fernet1.decrypt(first_decryption)
+```
+
+The inner encryption layer (capa1) is removed, revealing the original file data.
+
+**5. Restore Original File** (decoded.py:174-176)
+
+```python
+ruta_salida = f'./files_decoded/{name_file}'
+with open(ruta_salida, 'wb') as f:
+    f.write(second_decryption)
+```
+
+The decrypted data is written back to disk with the original filename and extension.
+
+## Cryptographic Operations
+
+### Under the Hood
+
+When you call `fernet.encrypt(data)`, the following operations occur:
+
+1. **Generate IV** - A random 128-bit initialization vector is created
+2. **Encrypt** - Data is encrypted using AES-128-CBC with the IV
+3. **Timestamp** - Current Unix timestamp is prepended
+4. **HMAC** - SHA-256 HMAC is computed over timestamp + IV + ciphertext
+5. **Encode** - The entire token is base64-encoded
+
+The resulting Fernet token format:
+
+```
+Version (1 byte) | Timestamp (8 bytes) | IV (16 bytes) | Ciphertext (variable) | HMAC (32 bytes)
+```
+
+### Security Properties
+
+Each encryption operation provides:
+
+- **Confidentiality** - Only those with the key can read the data
+- **Integrity** - Any modification is detected by HMAC verification
+- **Authenticity** - Only the key holder could have created the ciphertext
+- **Freshness** - Timestamps prevent replay attacks (optional to enforce)
+
+<Note>
+The double-layer approach means these security properties are applied twice, with two independent keys. Both layers must be compromised for an attacker to access your data.
+</Note>
+
+## Complete Workflow Example
+
+Let's trace a file through the complete encryption and decryption cycle:
+
+**Original File:**
+```
+my_document.pdf (1.5 MB)
+```
+
+**After Encryption:**
+```
+File: files_encoded/Documents_my_document_pdf.encoded
+Key 1: keys/capa1/Documents_my_document_pdf.key
+Key 2: keys/capa2/Documents_my_document_pdf.key
+Size: ~2.0 MB (base64 encoding adds ~33% overhead per layer)
+```
+
+**After Decryption:**
+```
+File: files_decoded/Documents_my_document.pdf (1.5 MB)
+Identical to original (byte-for-byte match)
+```
+
+## Performance Considerations
+
+- **Encryption Speed** - AES-128 is hardware-accelerated on modern CPUs
+- **Size Overhead** - Base64 encoding adds ~33% per layer (~77% total)
+- **Memory Usage** - Entire file is loaded into memory during processing
+- **Key Generation** - Cryptographically secure random number generation
+
+<Info>
+For very large files (>100 MB), consider implementing streaming encryption to reduce memory usage.
+</Info>

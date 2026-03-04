@@ -1,0 +1,626 @@
+---
+title: 'decoded.py Reference'
+description: 'Technical reference for the decryption script with GUI'
+---
+
+## Overview
+
+The `decoded.py` script provides a GUI-based decryption interface for files encrypted with `encoded.py`. It handles multi-file batch decryption with individual key validation and comprehensive progress tracking.
+
+**Location**: `source/decoded.py`
+
+---
+
+## Script Purpose
+
+- Decrypt multiple `.encoded` files in sequence
+- Provide intuitive GUI for key entry and file management
+- Validate encryption keys before attempting decryption
+- Track progress across batch operations
+- Restore original file names and extensions
+- Display success/failure status for each file
+
+---
+
+## Imports and Dependencies
+
+```python
+import os
+import sys
+from tkinter import filedialog, ttk, messagebox
+import tkinter as tk
+from cryptography.fernet import Fernet
+```
+
+**Line**: decoded.py:1-5
+
+### Required Packages
+
+- `cryptography` - Fernet decryption implementation
+- `tkinter` - GUI framework (ttk for themed widgets)
+- `os` - File system operations
+- `sys` - System exit and process control
+
+---
+
+## Initial File Selection
+
+```python
+files_encoded = filedialog.askopenfilenames(title="Selecciona el archivo a descifrar")
+
+if not files_encoded:
+    sys.exit(0)
+
+archivos_validos = [ruta for ruta in files_encoded if ruta.endswith(".encoded")]
+
+if not archivos_validos:
+    messagebox.showwarning("Advertencia", "Selecciona archivos .encoded válidos.")
+    sys.exit(0)
+```
+
+**Line**: decoded.py:7-16
+
+**Validation**:
+- Opens file selection dialog at startup
+- Exits gracefully if user cancels
+- Filters only `.encoded` files
+- Shows warning and exits if no valid files selected
+
+---
+
+## Global State Management
+
+```python
+archivo_actual_index = 0
+archivos_descifrados = []
+window = None
+archivo_actual_var = None
+progreso_var = None
+clave1_entry = None
+clave2_entry = None
+```
+
+**Line**: decoded.py:18-25
+
+<ParamField path="archivo_actual_index" type="int">
+  Tracks current file position in the batch (0-based)
+</ParamField>
+
+<ParamField path="archivos_descifrados" type="list">
+  Stores decryption results with structure: `{'nombre': str, 'exito': bool}`
+</ParamField>
+
+<ParamField path="window" type="tk.Tk">
+  Main GUI window instance
+</ParamField>
+
+<ParamField path="archivo_actual_var" type="tk.StringVar">
+  Displays current file name in GUI
+</ParamField>
+
+<ParamField path="progreso_var" type="tk.StringVar">
+  Displays progress counter (e.g., "Archivo 1 de 5")
+</ParamField>
+
+<ParamField path="clave1_entry" type="ttk.Entry">
+  Input field for layer 1 encryption key
+</ParamField>
+
+<ParamField path="clave2_entry" type="ttk.Entry">
+  Input field for layer 2 encryption key
+</ParamField>
+
+---
+
+## Core Functions
+
+### procesar_siguiente_archivo()
+
+Advances to the next file in the batch or shows final summary.
+
+```python
+def procesar_siguiente_archivo():
+    global archivo_actual_index
+    
+    if archivo_actual_index >= len(archivos_validos):
+        # Todos los archivos procesados
+        mostrar_resumen_final()
+        return
+    
+    # Actualizar la interfaz para el archivo actual
+    actualizar_interfaz()
+```
+
+**Line**: decoded.py:27-36
+
+**Behavior**:
+- Checks if all files have been processed
+- Calls `mostrar_resumen_final()` when complete
+- Otherwise updates GUI for current file
+
+---
+
+### mostrar_resumen_final()
+
+Displays a summary dialog when all files are processed.
+
+```python
+def mostrar_resumen_final():
+    global window
+    
+    exitosos = len([x for x in archivos_descifrados if x['exito']])
+    total = len(archivos_validos)
+    
+    mensaje = f"✅ Proceso completado!\n"
+    mensaje += f"Archivos descifrados exitosamente: {exitosos}/{total}\n\n"
+    
+    for resultado in archivos_descifrados:
+        estado = "✅" if resultado['exito'] else "❌"
+        mensaje += f"{estado} {resultado['nombre']}\n"
+    
+    messagebox.showinfo("Proceso Completado", mensaje)
+    if window:
+        window.destroy()
+```
+
+**Line**: decoded.py:38-53
+
+**Output Example**:
+```
+✅ Proceso completado!
+Archivos descifrados exitosamente: 4/5
+
+✅ Documents_report_pdf.encoded
+✅ Images_photo_jpg.encoded
+❌ Data_config_json.encoded
+✅ Projects_code_py.encoded
+✅ Notes_text_txt.encoded
+```
+
+---
+
+### actualizar_interfaz()
+
+Refreshes the GUI to display current file and progress.
+
+```python
+def actualizar_interfaz():
+    global archivo_actual_var, progreso_var
+    
+    # Actualizar información de progreso
+    progreso_var.set(f"Archivo {archivo_actual_index + 1} de {len(archivos_validos)}")
+    
+    # Actualizar archivo actual
+    nombre_actual = os.path.basename(archivos_validos[archivo_actual_index])
+    archivo_actual_var.set(f"Archivo actual: {nombre_actual}")
+    
+    # Limpiar campos de claves
+    clave1_entry.delete(0, tk.END)
+    clave2_entry.delete(0, tk.END)
+    
+    # Actualizar lista de archivos con estados
+    actualizar_lista_archivos()
+    
+    # Enfocar en el primer campo
+    clave2_entry.focus()
+```
+
+**Line**: decoded.py:55-73
+
+**Actions**:
+1. Updates progress counter
+2. Updates current filename display
+3. Clears previous key inputs
+4. Refreshes file status list
+5. Sets focus to layer 2 key entry field
+
+---
+
+### actualizar_lista_archivos()
+
+Updates the visual file list with status indicators.
+
+```python
+def actualizar_lista_archivos():
+    # Limpiar frame de archivos
+    for widget in archivos_frame.winfo_children():
+        widget.destroy()
+    
+    for i, archivo in enumerate(archivos_validos):
+        nombre = os.path.basename(archivo)
+        if i == archivo_actual_index:
+            estado = "→ ACTUAL"
+            color = "blue"
+        elif i < archivo_actual_index:
+            if i < len(archivos_descifrados):
+                resultado = archivos_descifrados[i]
+                estado = "✅ COMPLETADO" if resultado['exito'] else "❌ ERROR"
+                color = "green" if resultado['exito'] else "red"
+            else:
+                estado = "⏳ PENDIENTE"
+                color = "gray"
+        else:
+            estado = "⏳ PENDIENTE"
+            color = "gray"
+        
+        label = tk.Label(archivos_frame, text=f"{estado}: {nombre}", 
+                        fg=color, anchor='w')
+        label.pack(fill='x', padx=10, pady=2)
+```
+
+**Line**: decoded.py:75-99
+
+**Status Colors**:
+- **Blue** (`→ ACTUAL`) - Currently processing
+- **Green** (`✅ COMPLETADO`) - Successfully decrypted
+- **Red** (`❌ ERROR`) - Decryption failed
+- **Gray** (`⏳ PENDIENTE`) - Awaiting processing
+
+---
+
+### usar_claves()
+
+Validates user-provided keys and initiates decryption.
+
+```python
+def usar_claves():
+    global archivo_actual_index
+    
+    key2 = clave2_entry.get().strip()
+    key1 = clave1_entry.get().strip()
+    
+    if not key1 or not key2:
+        messagebox.showwarning("Campos vacíos", "Debes ingresar ambas claves.")
+        return
+    
+    try:
+        # Convertir las claves a bytes si no lo están ya
+        if isinstance(key2, str):
+            key2 = key2.encode()
+        if isinstance(key1, str):
+            key1 = key1.encode()
+        
+        fernet2 = Fernet(key2)
+        fernet1 = Fernet(key1)
+        
+        # Descifrar el archivo actual
+        ruta_actual = archivos_validos[archivo_actual_index]
+        nombre_archivo = os.path.basename(ruta_actual)
+        
+        exito = descifrar_archivo(ruta_actual, fernet1, fernet2)
+        
+        # Guardar resultado
+        archivos_descifrados.append({
+            'nombre': nombre_archivo,
+            'exito': exito
+        })
+        
+        if exito:
+            messagebox.showinfo("Éxito", f"✅ {nombre_archivo} descifrado correctamente.")
+        else:
+            messagebox.showerror("Error", f"❌ Error al descifrar {nombre_archivo}")
+        
+        # Pasar al siguiente archivo
+        archivo_actual_index += 1
+        
+        # Procesar siguiente archivo
+        procesar_siguiente_archivo()
+        
+    except Exception as e:
+        messagebox.showerror("Error", f"❌ Clave inválida: {e}")
+```
+
+**Line**: decoded.py:101-145
+
+<ParamField path="key1" type="str | bytes">
+  Layer 1 encryption key (converted to bytes)
+</ParamField>
+
+<ParamField path="key2" type="str | bytes">
+  Layer 2 encryption key (converted to bytes)
+</ParamField>
+
+**Validation Steps**:
+1. Checks both fields are non-empty
+2. Converts string keys to bytes
+3. Validates keys by creating Fernet instances
+4. Calls `descifrar_archivo()` to perform decryption
+5. Records result and advances to next file
+
+**Error Messages**:
+- `"Campos vacíos"` - One or both key fields are empty
+- `"Clave inválida"` - Key format is invalid or doesn't match Fernet requirements
+
+---
+
+### descifrar_archivo()
+
+Performs the actual decryption and file restoration.
+
+<ParamField path="ruta" type="str" required>
+  Path to the `.encoded` file
+</ParamField>
+
+<ParamField path="fernet1" type="Fernet" required>
+  Fernet instance for layer 1 decryption
+</ParamField>
+
+<ParamField path="fernet2" type="Fernet" required>
+  Fernet instance for layer 2 decryption
+</ParamField>
+
+**Returns**: `bool` - `True` if successful, `False` if error occurred
+
+```python
+def descifrar_archivo(ruta, fernet1, fernet2):
+    try:
+        os.makedirs('./files_decoded', exist_ok=True)
+        
+        with open(ruta, 'rb') as f:
+            file = f.read()
+        
+        # Descifrado en orden inverso: primero capa 2, luego capa 1
+        first_decryption = fernet2.decrypt(file)
+        second_decryption = fernet1.decrypt(first_decryption)
+        
+        # Obtener el nombre base sin la extensión .encoded
+        nombre_base = os.path.basename(ruta).replace(".encoded", "")
+        
+        # Extraer la extensión original del archivo
+        if "_" in nombre_base:
+            partes = nombre_base.rsplit("_", 1)
+            if len(partes) == 2:
+                nombre_sin_ext = partes[0]
+                extension = partes[1]
+                name_file = f"{nombre_sin_ext}.{extension}"
+            else:
+                name_file = nombre_base
+        else:
+            name_file = nombre_base
+        
+        # Escribir el archivo descifrado
+        ruta_salida = f'./files_decoded/{name_file}'
+        with open(ruta_salida, 'wb') as f:
+            f.write(second_decryption)
+        
+        print(f"✅ Archivo restaurado correctamente: {ruta_salida}")
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error al descifrar {os.path.basename(ruta)}: {e}")
+        return False
+```
+
+**Line**: decoded.py:147-183
+
+**Decryption Process**:
+
+1. **Create Output Directory**
+   ```python
+   os.makedirs('./files_decoded', exist_ok=True)
+   ```
+
+2. **Read Encrypted File**
+   ```python
+   with open(ruta, 'rb') as f:
+       file = f.read()
+   ```
+
+3. **Reverse-Order Decryption**
+   ```python
+   first_decryption = fernet2.decrypt(file)      # Decrypt outer layer first
+   second_decryption = fernet1.decrypt(first_decryption)  # Then inner layer
+   ```
+
+4. **Filename Restoration**
+   - Removes `.encoded` extension
+   - Parses unique filename format: `{folder}_{name}_{ext}`
+   - Reconstructs original filename: `{name}.{ext}`
+
+5. **Write Restored File**
+   ```python
+   with open(ruta_salida, 'wb') as f:
+       f.write(second_decryption)
+   ```
+
+**Example Restoration**:
+```
+Input:  Documents_report_pdf.encoded
+Output: Documents_report.pdf
+```
+
+---
+
+### cancelar()
+
+Handles user cancellation and window close events.
+
+```python
+def cancelar():
+    global window
+    if window:
+        window.destroy()
+    sys.exit(0)
+```
+
+**Line**: decoded.py:185-189
+
+- Destroys GUI window
+- Exits process with code 0
+- Bound to "Cancel" button and window close (X)
+
+---
+
+## GUI Initialization
+
+The script creates a comprehensive tkinter interface:
+
+```python
+window = tk.Tk()
+window.title("Descifrar archivos - Claves individuales")
+window.geometry("600x450")
+
+window.lift()
+window.attributes('-topmost', True)
+window.after_idle(window.attributes, '-topmost', False)
+```
+
+**Line**: decoded.py:192-198
+
+**Window Configuration**:
+- 600x450 pixel window
+- Appears on top initially (`-topmost`)
+- Returns to normal stacking after appearing
+
+### GUI Components
+
+1. **Progress Label**
+   ```python
+   progreso_var = tk.StringVar()
+   ttk.Label(window, textvariable=progreso_var, font=('Arial', 12, 'bold')).pack(pady=(10, 5))
+   ```
+
+2. **Current File Label**
+   ```python
+   archivo_actual_var = tk.StringVar()
+   ttk.Label(window, textvariable=archivo_actual_var, wraplength=500, justify="center", 
+             font=('Arial', 10)).pack(pady=(5, 15))
+   ```
+
+3. **File List Frame**
+   ```python
+   archivos_frame = ttk.LabelFrame(window, text="Archivos seleccionados:")
+   archivos_frame.pack(pady=(0, 15), padx=20, fill='x')
+   ```
+
+4. **Key Input Fields**
+   ```python
+   ttk.Label(window, text="Clave capa 2:", font=('Arial', 10, 'bold')).pack(pady=(15, 5))
+   clave2_entry = ttk.Entry(window, width=60, font=('Arial', 10))
+   clave2_entry.pack(pady=(0, 10))
+
+   ttk.Label(window, text="Clave capa 1:", font=('Arial', 10, 'bold')).pack(pady=(0, 5))
+   clave1_entry = ttk.Entry(window, width=60, font=('Arial', 10))
+   clave1_entry.pack(pady=(0, 15))
+   ```
+   **Line**: decoded.py:214-220
+
+5. **Action Buttons**
+   ```python
+   frame_botones = ttk.Frame(window)
+   frame_botones.pack(pady=10)
+
+   ttk.Button(frame_botones, text="Descifrar este archivo", 
+              command=usar_claves).grid(row=0, column=0, padx=10)
+   ttk.Button(frame_botones, text="Cancelar todo", 
+              command=cancelar).grid(row=0, column=1, padx=10)
+   ```
+   **Line**: decoded.py:223-229
+
+### Event Bindings
+
+```python
+# Permitir Enter para continuar
+window.bind('<Return>', lambda event: usar_claves())
+
+# Protocolo para cerrar ventana
+window.protocol("WM_DELETE_WINDOW", cancelar)
+```
+
+**Line**: decoded.py:232-235
+
+- **Enter Key**: Triggers decryption (`usar_claves()`)
+- **Window Close**: Calls `cancelar()` for clean exit
+
+---
+
+## Error Handling and User Feedback
+
+### Key Validation Errors
+
+<Warning>
+**Empty Fields**
+```python
+if not key1 or not key2:
+    messagebox.showwarning("Campos vacíos", "Debes ingresar ambas claves.")
+```
+Shown when user attempts decryption without entering both keys.
+</Warning>
+
+<Warning>
+**Invalid Key Format**
+```python
+except Exception as e:
+    messagebox.showerror("Error", f"❌ Clave inválida: {e}")
+```
+Shown when keys don't match Fernet format requirements (base64, 32 bytes).
+</Warning>
+
+### Decryption Errors
+
+<Warning>
+**Decryption Failure**
+```python
+if exito:
+    messagebox.showinfo("Éxito", f"✅ {nombre_archivo} descifrado correctamente.")
+else:
+    messagebox.showerror("Error", f"❌ Error al descifrar {nombre_archivo}")
+```
+Shown when decryption process fails (wrong keys, corrupted file, etc.).
+</Warning>
+
+### Success Feedback
+
+<Check>
+**Individual File Success**
+- Green checkmark in file list
+- Success dialog: `"✅ {filename} descifrado correctamente"`
+- Console log: `"✅ Archivo restaurado correctamente: {path}"`
+</Check>
+
+<Check>
+**Batch Completion**
+- Summary dialog showing success rate
+- List of all files with status indicators
+- Automatic window closure after acknowledgment
+</Check>
+
+---
+
+## Usage Example
+
+```bash
+python decoded.py
+```
+
+1. **File Selection**: Dialog opens to select `.encoded` files
+2. **GUI Appears**: Shows first file and progress (1 of N)
+3. **Enter Keys**: 
+   - Paste layer 2 key in first field
+   - Paste layer 1 key in second field
+4. **Decrypt**: Click button or press Enter
+5. **Repeat**: GUI automatically advances to next file
+6. **Complete**: Summary shows results for all files
+
+---
+
+## File Restoration Logic
+
+The script reconstructs original filenames by parsing the unique naming convention:
+
+**Naming Convention**:
+```
+Original:   /home/user/Documents/report.pdf
+Encrypted:  Documents_report_pdf.encoded
+Restored:   Documents_report.pdf
+```
+
+**Parsing Algorithm**:
+1. Remove `.encoded` extension
+2. Split on last underscore: `Documents_report_pdf` → `Documents_report` + `pdf`
+3. Reconstruct with proper extension: `Documents_report.pdf`
+
+**Edge Cases**:
+- No underscores: Uses base name as-is
+- Multiple underscores: Only splits on the last one
+- Missing extension info: Falls back to base name

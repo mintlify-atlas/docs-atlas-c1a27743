@@ -1,0 +1,496 @@
+---
+title: 'Decrypting Files'
+description: 'Complete guide to decrypting files using the GUI workflow'
+---
+
+## Overview
+
+The `decoded.py` script provides an intuitive graphical interface for decrypting files that were encrypted with the double-layer Fernet encryption. The GUI walks you through decrypting multiple files sequentially, requiring you to enter both encryption keys for each file.
+
+## Running the Decryption Script
+
+To start decrypting files, run the script from your terminal:
+
+```bash
+python decoded.py
+```
+
+This will launch a file selection dialog followed by a GUI for entering decryption keys.
+
+<Note>
+The script only accepts files with the `.encoded` extension. Other files will be filtered out automatically.
+</Note>
+
+## The GUI Workflow
+
+<Steps>
+  <Step title="Select encrypted files">
+    A file dialog opens automatically when you run the script:
+    
+    ```python
+    files_encoded = filedialog.askopenfilenames(
+        title="Selecciona el archivo a descifrar")
+    ```
+    
+    Navigate to your `files_encoded/` directory and select one or more `.encoded` files.
+  </Step>
+
+  <Step title="File validation">
+    The script validates that only `.encoded` files are selected:
+    
+    ```python
+    archivos_validos = [ruta for ruta in files_encoded 
+                       if ruta.endswith(".encoded")]
+    
+    if not archivos_validos:
+        messagebox.showwarning("Advertencia", 
+                             "Selecciona archivos .encoded válidos.")
+        sys.exit(0)
+    ```
+  </Step>
+
+  <Step title="GUI initialization">
+    The main decryption window appears showing:
+    - Progress indicator (e.g., "Archivo 1 de 3")
+    - Current file being processed
+    - List of all selected files with status indicators
+    - Input fields for both encryption keys
+  </Step>
+
+  <Step title="Process each file">
+    For each file, enter the required keys and click "Descifrar este archivo" to decrypt.
+  </Step>
+</Steps>
+
+## Understanding the GUI
+
+### Window Layout
+
+The decryption window is structured as follows:
+
+```python
+window = tk.Tk()
+window.title("Descifrar archivos - Claves individuales")
+window.geometry("600x450")
+```
+
+### Progress Information
+
+At the top of the window, you'll see:
+
+```
+Archivo 1 de 3
+Archivo actual: Documents_report_pdf.encoded
+```
+
+This is managed by the `progreso_var` and `archivo_actual_var` variables:
+
+```python
+progreso_var.set(f"Archivo {archivo_actual_index + 1} de {len(archivos_validos)}")
+archivo_actual_var.set(f"Archivo actual: {nombre_actual}")
+```
+
+### File Status List
+
+The middle section shows all selected files with status indicators:
+
+- `→ ACTUAL` (blue): Currently being processed
+- `✅ COMPLETADO` (green): Successfully decrypted
+- `❌ ERROR` (red): Decryption failed
+- `⏳ PENDIENTE` (gray): Waiting to be processed
+
+```python
+if i == archivo_actual_index:
+    estado = "→ ACTUAL"
+    color = "blue"
+elif i < archivo_actual_index:
+    estado = "✅ COMPLETADO" if resultado['exito'] else "❌ ERROR"
+    color = "green" if resultado['exito'] else "red"
+else:
+    estado = "⏳ PENDIENTE"
+    color = "gray"
+```
+
+### Key Input Fields
+
+Two text entry fields allow you to input the encryption keys:
+
+```python
+ttk.Label(window, text="Clave capa 2:", font=('Arial', 10, 'bold')).pack(pady=(15, 5))
+clave2_entry = ttk.Entry(window, width=60, font=('Arial', 10))
+
+ttk.Label(window, text="Clave capa 1:", font=('Arial', 10, 'bold')).pack(pady=(0, 5))
+clave1_entry = ttk.Entry(window, width=60, font=('Arial', 10))
+```
+
+<Warning>
+You must enter **capa 2** (layer 2) first, then **capa 1** (layer 1). This matches the decryption order.
+</Warning>
+
+## Entering Keys for Each Layer
+
+### Key Entry Process
+
+<Steps>
+  <Step title="Locate the key files">
+    Find the corresponding key files for the current file:
+    
+    For `Documents_report_pdf.encoded`, you need:
+    - `./keys/capa1/Documents_report_pdf.key`
+    - `./keys/capa2/Documents_report_pdf.key`
+  </Step>
+
+  <Step title="Open and copy layer 2 key">
+    Open the capa2 key file and copy its entire contents (a base64-encoded string).
+    
+    Paste it into the "Clave capa 2" field.
+  </Step>
+
+  <Step title="Open and copy layer 1 key">
+    Open the capa1 key file and copy its entire contents.
+    
+    Paste it into the "Clave capa 1" field.
+  </Step>
+
+  <Step title="Click Descifrar or press Enter">
+    Click the "Descifrar este archivo" button or press Enter to begin decryption.
+  </Step>
+</Steps>
+
+### Key Validation
+
+The script validates that both keys are provided:
+
+```python
+def usar_claves():
+    key2 = clave2_entry.get().strip()
+    key1 = clave1_entry.get().strip()
+    
+    if not key1 or not key2:
+        messagebox.showwarning("Campos vacíos", 
+                             "Debes ingresar ambas claves.")
+        return
+```
+
+Keys are then converted to bytes if necessary:
+
+```python
+if isinstance(key2, str):
+    key2 = key2.encode()
+if isinstance(key1, str):
+    key1 = key1.encode()
+```
+
+## Processing Multiple Files
+
+The script uses a sequential workflow managed by `procesar_siguiente_archivo()`:
+
+```python
+def procesar_siguiente_archivo():
+    global archivo_actual_index
+    
+    if archivo_actual_index >= len(archivos_validos):
+        mostrar_resumen_final()
+        return
+    
+    actualizar_interfaz()
+```
+
+### Automatic Progression
+
+After successfully decrypting a file:
+
+<Steps>
+  <Step title="Result recorded">
+    The result is saved to the `archivos_descifrados` list:
+    
+    ```python
+    archivos_descifrados.append({
+        'nombre': nombre_archivo,
+        'exito': exito
+    })
+    ```
+  </Step>
+
+  <Step title="Success message">
+    A popup shows whether decryption succeeded or failed:
+    
+    ```python
+    if exito:
+        messagebox.showinfo("Éxito", 
+                          f"✅ {nombre_archivo} descifrado correctamente.")
+    else:
+        messagebox.showerror("Error", 
+                           f"❌ Error al descifrar {nombre_archivo}")
+    ```
+  </Step>
+
+  <Step title="Move to next file">
+    The index increments and the interface updates for the next file:
+    
+    ```python
+    archivo_actual_index += 1
+    procesar_siguiente_archivo()
+    ```
+  </Step>
+
+  <Step title="Clear input fields">
+    The key entry fields are automatically cleared:
+    
+    ```python
+    clave1_entry.delete(0, tk.END)
+    clave2_entry.delete(0, tk.END)
+    ```
+  </Step>
+</Steps>
+
+### Batch Processing Summary
+
+Once all files are processed, a final summary appears:
+
+```python
+def mostrar_resumen_final():
+    exitosos = len([x for x in archivos_descifrados if x['exito']])
+    total = len(archivos_validos)
+    
+    mensaje = f"✅ Proceso completado!\n"
+    mensaje += f"Archivos descifrados exitosamente: {exitosos}/{total}\n\n"
+    
+    for resultado in archivos_descifrados:
+        estado = "✅" if resultado['exito'] else "❌"
+        mensaje += f"{estado} {resultado['nombre']}\n"
+```
+
+**Example output:**
+```
+✅ Proceso completado!
+Archivos descifrados exitosamente: 2/3
+
+✅ Documents_report_pdf.encoded
+✅ Pictures_photo_jpg.encoded
+❌ Videos_clip_mp4.encoded
+```
+
+## Understanding the Restoration Process
+
+### Decryption Function
+
+The core decryption logic is handled by `descifrar_archivo()`:
+
+```python
+def descifrar_archivo(ruta, fernet1, fernet2):
+    try:
+        os.makedirs('./files_decoded', exist_ok=True)
+        
+        with open(ruta, 'rb') as f:
+            file = f.read()
+        
+        # Decrypt in reverse order: layer 2 first, then layer 1
+        first_decryption = fernet2.decrypt(file)
+        second_decryption = fernet1.decrypt(first_decryption)
+```
+
+<Note>
+Decryption happens in **reverse order**: layer 2 is decrypted first, then layer 1. This is the opposite of the encryption order.
+</Note>
+
+### Reverse Decryption Order
+
+<Steps>
+  <Step title="Read encrypted file">
+    The double-encrypted file is read as binary data.
+  </Step>
+
+  <Step title="Decrypt layer 2 (outer layer)">
+    The outer encryption is removed first:
+    
+    ```python
+    first_decryption = fernet2.decrypt(file)
+    ```
+  </Step>
+
+  <Step title="Decrypt layer 1 (inner layer)">
+    The inner encryption is then removed:
+    
+    ```python
+    second_decryption = fernet1.decrypt(first_decryption)
+    ```
+  </Step>
+
+  <Step title="Restore original data">
+    The result is the original file data, ready to be written to disk.
+  </Step>
+</Steps>
+
+### Filename Restoration
+
+The script intelligently reconstructs the original filename:
+
+```python
+# Get base name without .encoded extension
+nombre_base = os.path.basename(ruta).replace(".encoded", "")
+
+# Extract original extension from the filename
+if "_" in nombre_base:
+    partes = nombre_base.rsplit("_", 1)
+    if len(partes) == 2:
+        nombre_sin_ext = partes[0]
+        extension = partes[1]
+        name_file = f"{nombre_sin_ext}.{extension}"
+```
+
+**Example:**
+- Encrypted: `Documents_report_pdf.encoded`
+- Decrypted: `Documents_report.pdf`
+
+### Output Location
+
+Decrypted files are saved to `./files_decoded/`:
+
+```python
+ruta_salida = f'./files_decoded/{name_file}'
+with open(ruta_salida, 'wb') as f:
+    f.write(second_decryption)
+
+print(f"✅ Archivo restaurado correctamente: {ruta_salida}")
+```
+
+## Keyboard Shortcuts
+
+The GUI supports keyboard shortcuts for efficiency:
+
+```python
+# Press Enter to decrypt the current file
+window.bind('<Return>', lambda event: usar_claves())
+```
+
+<Tip>
+Press **Enter** after entering both keys to quickly decrypt without clicking the button.
+</Tip>
+
+## Error Handling
+
+### Invalid Keys
+
+If you enter incorrect keys, you'll see an error message:
+
+```python
+try:
+    fernet2 = Fernet(key2)
+    fernet1 = Fernet(key1)
+    # ... decryption logic ...
+except Exception as e:
+    messagebox.showerror("Error", f"❌ Clave inválida: {e}")
+```
+
+Common errors:
+- `Invalid base64-encoded string`: The key format is incorrect
+- `Fernet key must be 32 url-safe base64-encoded bytes`: Key is the wrong length
+- `Invalid token`: Wrong key for this file
+
+### Missing Files
+
+If a selected file no longer exists:
+
+```python
+try:
+    with open(ruta, 'rb') as f:
+        file = f.read()
+except Exception as e:
+    print(f"❌ Error al descifrar {os.path.basename(ruta)}: {e}")
+    return False
+```
+
+### Canceling the Process
+
+You can cancel at any time by:
+- Clicking the "Cancelar todo" button
+- Closing the window with the X button
+
+```python
+def cancelar():
+    global window
+    if window:
+        window.destroy()
+    sys.exit(0)
+
+window.protocol("WM_DELETE_WINDOW", cancelar)
+```
+
+<Warning>
+Canceling the process will exit the script. Already decrypted files will remain in `files_decoded/`, but remaining files won't be processed.
+</Warning>
+
+## Console Output
+
+While the GUI is active, the console displays progress:
+
+```
+✅ Archivo restaurado correctamente: ./files_decoded/Documents_report.pdf
+✅ Archivo restaurado correctamente: ./files_decoded/Pictures_photo.jpg
+❌ Error al descifrar Videos_clip_mp4.encoded: Invalid token
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Organize your keys">
+    Keep the `keys/` directory organized and backed up before starting decryption.
+  </Step>
+
+  <Step title="Double-check key files">
+    Ensure you're copying the entire key content, including any trailing characters.
+  </Step>
+
+  <Step title="Process in batches">
+    If you have many files, process them in smaller batches to avoid fatigue and errors.
+  </Step>
+
+  <Step title="Verify decrypted files">
+    After decryption completes, open the decrypted files to verify they're intact.
+  </Step>
+</Steps>
+
+## Common Issues
+
+<Accordion title="Keys don't match">
+  If you see "Invalid token" errors, you may have:
+  - Swapped the layer 1 and layer 2 keys
+  - Used keys from a different file
+  - Copied the keys incorrectly (missing characters)
+  
+  Double-check the key files match the encrypted filename.
+</Accordion>
+
+<Accordion title="GUI window doesn't appear">
+  The window may be behind other applications. Check your taskbar or use Alt+Tab to find it.
+  
+  The script also brings the window to front:
+  ```python
+  window.lift()
+  window.attributes('-topmost', True)
+  window.after_idle(window.attributes, '-topmost', False)
+  ```
+</Accordion>
+
+<Accordion title="Can't find decrypted files">
+  Decrypted files are always saved to `./files_decoded/` relative to where you ran the script. Check your current working directory.
+</Accordion>
+
+<Accordion title="Partial batch completion">
+  If some files decrypt successfully but others fail, check:
+  - The failed files' keys are correct
+  - The .encoded files aren't corrupted
+  - You have write permissions to `files_decoded/`
+</Accordion>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Key Management" icon="key" href="/usage/key-management">
+    Learn how to properly store, back up, and secure your encryption keys
+  </Card>
+  <Card title="Encrypt Files" icon="lock" href="/usage/encryption">
+    Go back to learn more about the encryption process
+  </Card>
+</CardGroup>

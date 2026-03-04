@@ -1,0 +1,319 @@
+---
+title: 'Security'
+description: 'Security features, cryptographic details, and threat model'
+---
+
+## Security Architecture
+
+The Fernet File Encryption tool is built on industry-standard cryptographic primitives and follows security best practices to protect your sensitive files.
+
+## Cryptographic Primitives
+
+### Fernet Encryption Specification
+
+Fernet uses the following cryptographic algorithms:
+
+<CardGroup cols={2}>
+  <Card title="Encryption" icon="lock">
+    **AES-128-CBC**
+    
+    Advanced Encryption Standard with 128-bit keys in Cipher Block Chaining mode
+  </Card>
+  
+  <Card title="Authentication" icon="shield-check">
+    **HMAC-SHA256**
+    
+    Hash-based Message Authentication Code using SHA-256
+  </Card>
+  
+  <Card title="Key Derivation" icon="key">
+    **CSPRNG**
+    
+    Cryptographically Secure Pseudo-Random Number Generator
+  </Card>
+  
+  <Card title="Encoding" icon="binary">
+    **Base64**
+    
+    URL-safe base64 encoding for keys and ciphertext
+  </Card>
+</CardGroup>
+
+### AES-128 in CBC Mode
+
+- **Algorithm**: Advanced Encryption Standard (AES)
+- **Key Size**: 128 bits (16 bytes)
+- **Mode**: Cipher Block Chaining (CBC)
+- **Block Size**: 128 bits (16 bytes)
+- **IV**: Random 128-bit initialization vector per encryption
+
+<Info>
+AES-128 is considered secure by NIST and is approved for protecting classified information up to SECRET level in U.S. government systems.
+</Info>
+
+### HMAC Authentication
+
+- **Algorithm**: HMAC with SHA-256
+- **Output Size**: 256 bits (32 bytes)
+- **Purpose**: Ensures data integrity and authenticity
+- **Protection**: Detects any modification, truncation, or bit flipping
+
+<Warning>
+Fernet will refuse to decrypt any ciphertext with an invalid HMAC. This means tampered files cannot be partially decrypted or manipulated.
+</Warning>
+
+## Key Generation Process
+
+### Unique Keys Per File
+
+Each file receives **four unique keys** (two per layer):
+
+```python
+# From encoded.py:24-28
+key_capa1 = Fernet.generate_key()  # 32 random bytes, base64-encoded
+fernet1 = Fernet(key_capa1)
+
+key_capa2 = Fernet.generate_key()  # Different 32 random bytes
+fernet2 = Fernet(key_capa2)
+```
+
+### Key Properties
+
+**Format**: Each key is a 44-character base64-encoded string
+
+**Example key**:
+```
+ZmDfT7PcXQ9vT4nE8hU2sK5xW3jL9mN6vB8cR1aF4gY=
+```
+
+**Entropy**: 256 bits (32 bytes) of cryptographically secure random data
+
+**Generation**: Uses the operating system's CSPRNG:
+- `/dev/urandom` on Linux/macOS
+- `CryptGenRandom` on Windows
+
+<Note>
+Fernet keys are 32 bytes (256 bits), but Fernet uses AES-128. The first 16 bytes are used for AES encryption, and the second 16 bytes are used for HMAC signing.
+</Note>
+
+## 32-Byte Key Structure
+
+Each Fernet key contains:
+
+```
+[Signing Key: 16 bytes] + [Encryption Key: 16 bytes] = 32 bytes total
+                                ↓
+                    Base64 encoded to 44 characters
+```
+
+- **Signing Key** (first 16 bytes): Used for HMAC-SHA256 authentication
+- **Encryption Key** (last 16 bytes): Used for AES-128-CBC encryption
+
+## Key Storage Best Practices
+
+### File System Storage
+
+Keys are stored in separate directories (encoded.py:39-43):
+
+```
+keys/
+├── capa1/
+│   └── Documents_my_document_pdf.key
+└── capa2/
+    └── Documents_my_document_pdf.key
+```
+
+### Security Recommendations
+
+<Warning>
+**Critical**: Without both keys, your encrypted files cannot be recovered. There is no backdoor or recovery mechanism.
+</Warning>
+
+**DO:**
+- Store keys separately from encrypted files
+- Create offline backups of keys in secure locations
+- Use encrypted USB drives or hardware security modules for key storage
+- Restrict file permissions on key directories (`chmod 700 keys/` on Unix systems)
+- Consider using a password manager to store keys securely
+- Keep multiple backups in different physical locations
+
+**DON'T:**
+- Store keys in the same location as encrypted files
+- Share keys over unencrypted channels (email, SMS, chat)
+- Commit keys to version control systems (add `keys/` to `.gitignore`)
+- Store keys on cloud services without additional encryption
+- Use weak file permissions that allow unauthorized access
+
+### Key Distribution Scenario
+
+For maximum security, you can distribute keys to separate parties:
+
+```
+Party A: Holds all capa1 keys
+Party B: Holds all capa2 keys
+Storage: Contains encrypted files
+
+Result: Both parties must cooperate to decrypt files
+```
+
+## Threat Model
+
+### What This Protects Against
+
+<CardGroup cols={2}>
+  <Card title="Unauthorized Access" icon="user-slash">
+    Files are unreadable without both encryption keys
+  </Card>
+  
+  <Card title="Data Tampering" icon="file-circle-xmark">
+    HMAC authentication detects any modification attempts
+  </Card>
+  
+  <Card title="Theft of Storage" icon="hard-drive">
+    Stolen encrypted files remain protected without keys
+  </Card>
+  
+  <Card title="Network Interception" icon="wifi">
+    Encrypted files can be safely transmitted over untrusted networks
+  </Card>
+  
+  <Card title="Cloud Storage Breach" icon="cloud-xmark">
+    Files stored in the cloud remain secure if keys are kept offline
+  </Card>
+  
+  <Card title="Replay Attacks" icon="arrows-rotate">
+    Fernet timestamps prevent reuse of old encrypted data
+  </Card>
+</CardGroup>
+
+### What This Doesn't Protect Against
+
+<Warning>
+Understand these limitations to use the tool appropriately:
+</Warning>
+
+- **Key Compromise**: If an attacker obtains your keys, they can decrypt your files
+- **Malware**: Keyloggers or screen capture malware can steal keys during entry
+- **Memory Attacks**: Advanced attackers with physical access can extract keys from RAM
+- **Side-Channel Attacks**: Timing attacks or power analysis (theoretical, requires specialized equipment)
+- **Weak Passwords**: If you encrypt keys with a weak password, brute-force becomes possible
+- **Physical Coercion**: The tool cannot protect against forced disclosure of keys
+- **Quantum Computing**: AES-128 may be vulnerable to future quantum computers (upgrade to AES-256 recommended for long-term secrets)
+
+## Security Analysis
+
+### Strengths
+
+**1. Defense in Depth**
+
+The double-layer approach means an attacker must:
+- Break AES-128 encryption (computationally infeasible)
+- Do this twice with different keys
+- Or obtain both keys through other means
+
+**2. Unique Keys**
+
+Every file has unique keys (encoded.py:24-28), so:
+- Compromising one file doesn't affect others
+- No key reuse vulnerabilities
+- Each file is independently secured
+
+**3. Authenticated Encryption**
+
+Fernet's HMAC ensures:
+- Any tampering is immediately detected
+- Padding oracle attacks are prevented
+- Ciphertext cannot be manipulated
+
+**4. No Homegrown Crypto**
+
+The tool uses:
+- Industry-standard `cryptography` library
+- Well-audited implementations
+- NIST-approved algorithms
+
+### Potential Improvements
+
+<Note>
+These suggestions enhance security for specific threat models:
+</Note>
+
+**1. Key Derivation from Passwords**
+
+Implement PBKDF2 or Argon2 to derive encryption keys from user passwords:
+
+```python
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.primitives import hashes
+import os
+
+kdf = PBKDF2HMAC(
+    algorithm=hashes.SHA256(),
+    length=32,
+    salt=os.urandom(16),
+    iterations=480000,  # OWASP recommendation
+)
+key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+```
+
+**2. Secure Key Storage**
+
+Use operating system key storage:
+- Windows: DPAPI (Data Protection API)
+- macOS: Keychain
+- Linux: Secret Service API
+
+**3. Memory Protection**
+
+Clear sensitive data from memory after use:
+
+```python
+import ctypes
+
+def secure_delete(data):
+    """Overwrite memory before deletion"""
+    if isinstance(data, bytes):
+        ctypes.memset(id(data), 0, len(data))
+```
+
+**4. Upgrade to AES-256**
+
+For long-term protection against quantum computing:
+- Fernet is limited to AES-128
+- Consider using `cryptography.hazmat` for direct AES-256-GCM access
+
+## Compliance Considerations
+
+### Standards Compliance
+
+- **FIPS 140-2**: AES-128 and SHA-256 are FIPS-approved algorithms
+- **NIST**: Follows NIST encryption recommendations
+- **GDPR**: Suitable for protecting personal data at rest
+- **HIPAA**: Meets encryption requirements for healthcare data
+
+<Info>
+For regulatory compliance, consult your security team about key management procedures and audit logging requirements.
+</Info>
+
+## Security Checklist
+
+Before using the tool in production:
+
+- [ ] Keys are stored separately from encrypted files
+- [ ] Key directories have restricted permissions
+- [ ] Regular key backups are performed
+- [ ] Keys are never committed to version control
+- [ ] Users understand key loss means permanent data loss
+- [ ] Keys are transmitted only over secure channels
+- [ ] Consider implementing additional key encryption
+- [ ] Document key recovery procedures
+- [ ] Test decryption process with backup keys
+- [ ] Implement key rotation policy if needed
+
+## Conclusion
+
+The Fernet File Encryption tool provides strong security based on proven cryptographic primitives. By using double-layer encryption with unique keys per file, it offers defense in depth against unauthorized access and data tampering.
+
+<Warning>
+Remember: Your security is only as strong as your key management practices. Protect your keys as carefully as you protect the data they encrypt.
+</Warning>

@@ -1,0 +1,477 @@
+---
+title: 'Key Management'
+description: 'Best practices for managing encryption keys securely'
+---
+
+## Overview
+
+Proper key management is critical when using the Fernet File Encryption system. Your encryption keys are the only way to decrypt your files - without them, your data is permanently inaccessible. This guide covers how keys are generated, where they're stored, and best practices for keeping them secure.
+
+## How Keys Are Generated
+
+### Automatic Generation
+
+Keys are automatically generated during the encryption process using cryptographically secure random number generation:
+
+```python
+key_capa1 = Fernet.generate_key()
+fernet1 = Fernet(key_capa1)
+
+key_capa2 = Fernet.generate_key()
+fernet2 = Fernet(key_capa2)
+```
+
+### Key Format
+
+Each key is a **32-byte value encoded in base64**, which looks like:
+
+```
+Z1PxQs7KqR8vN4mW2tJ9hL5bF6cD3gE8uI0oY1aX4sM=
+```
+
+<Note>
+Fernet keys are always 44 characters long (32 bytes base64-encoded) and end with `=`.
+</Note>
+
+### Unique Keys Per File
+
+Every file receives **two completely unique keys**:
+- **Layer 1 (capa1)**: Inner encryption layer
+- **Layer 2 (capa2)**: Outer encryption layer
+
+```python
+for ruta in files:
+    name_file = nombre_unico(ruta)
+    
+    # Each file gets its own unique keys
+    key_capa1 = Fernet.generate_key()
+    key_capa2 = Fernet.generate_key()
+```
+
+Keys are never reused across files, ensuring that compromising one file's keys doesn't affect others.
+
+## Key Storage Structure
+
+### Directory Organization
+
+Keys are stored in a well-organized directory structure:
+
+```
+./keys/
+├── capa1/                           # First layer (inner) encryption keys
+│   ├── Documents_report_pdf.key
+│   ├── Pictures_photo_jpg.key
+│   └── Videos_clip_mp4.key
+└── capa2/                           # Second layer (outer) encryption keys
+    ├── Documents_report_pdf.key
+    ├── Pictures_photo_jpg.key
+    └── Videos_clip_mp4.key
+```
+
+The script creates these directories automatically:
+
+```python
+os.makedirs("./keys", exist_ok=True)
+os.makedirs("./keys/capa1", exist_ok=True)
+os.makedirs("./keys/capa2", exist_ok=True)
+```
+
+### Key File Naming
+
+Key files are named to match their corresponding encrypted files:
+
+- **Encrypted file**: `Documents_report_pdf.encoded`
+- **Layer 1 key**: `./keys/capa1/Documents_report_pdf.key`
+- **Layer 2 key**: `./keys/capa2/Documents_report_pdf.key`
+
+This naming convention is created by the `nombre_unico()` function:
+
+```python
+def nombre_unico(ruta_padre):
+    carpeta_padre = os.path.basename(os.path.dirname(ruta_padre))
+    archivo_sin_ext = os.path.splitext(os.path.basename(ruta_padre))[0]
+    archivo_ext = os.path.splitext(ruta_padre)[1][1:]
+    return f"{carpeta_padre}_{archivo_sin_ext}_{archivo_ext}".replace(" ", "_")
+```
+
+<Tip>
+Spaces in filenames are replaced with underscores to ensure filesystem compatibility.
+</Tip>
+
+### Key File Contents
+
+Each `.key` file contains the raw binary key data:
+
+```python
+# Layer 1 key storage
+with open(f'./keys/capa1/{name_file}.key', 'wb') as keys:
+    keys.write(key_capa1)
+
+# Layer 2 key storage
+with open(f'./keys/capa2/{name_file}.key', 'wb') as keys:
+    keys.write(key_capa2)
+```
+
+The keys are stored in binary mode to preserve their exact byte values.
+
+## Where Keys Are Stored
+
+### Default Location
+
+Keys are stored **relative to the script's execution directory**:
+
+```bash
+# If you run the script from /home/user/encryption/
+/home/user/encryption/keys/capa1/
+/home/user/encryption/keys/capa2/
+```
+
+<Warning>
+Always run the encryption script from the same directory, or your keys may be scattered across multiple locations.
+</Warning>
+
+### Recommended Project Structure
+
+For best organization, use this structure:
+
+```
+encryption_project/
+├── encoded.py                    # Encryption script
+├── decoded.py                    # Decryption script
+├── keys/                        # KEY DIRECTORY - BACK THIS UP!
+│   ├── capa1/
+│   └── capa2/
+├── files_encoded/               # Encrypted files
+├── files_decoded/               # Decrypted files (temporary)
+└── logs_encoded.txt             # Encryption log
+```
+
+### Separating Keys from Encrypted Files
+
+For maximum security, consider storing keys and encrypted files separately:
+
+- **Encrypted files**: Cloud storage, external drive, or production server
+- **Keys**: Secure local storage, password manager, or encrypted backup
+
+This ensures an attacker would need access to both locations to decrypt your files.
+
+## Best Practices for Backing Up Keys
+
+### Immediate Backup
+
+<Steps>
+  <Step title="Verify key generation">
+    After encrypting files, verify that keys exist:
+    
+    ```bash
+    ls -la keys/capa1/
+    ls -la keys/capa2/
+    ```
+  </Step>
+
+  <Step title="Create initial backup">
+    Immediately copy the entire `keys/` directory to a secure location:
+    
+    ```bash
+    # Create timestamped backup
+    cp -r keys/ ~/backups/keys_backup_$(date +%Y%m%d_%H%M%S)/
+    ```
+  </Step>
+
+  <Step title="Verify backup integrity">
+    Confirm all key files were copied:
+    
+    ```bash
+    diff -r keys/ ~/backups/keys_backup_*/
+    ```
+  </Step>
+
+  <Step title="Test restoration">
+    Before deleting original keys, test that you can decrypt using the backup keys.
+  </Step>
+</Steps>
+
+### Multiple Backup Locations
+
+Implement the **3-2-1 backup strategy**:
+
+- **3** total copies of your keys
+- **2** different storage media types
+- **1** copy stored off-site
+
+**Example implementation:**
+
+1. **Primary**: `./keys/` directory on your computer
+2. **Secondary**: Encrypted USB drive stored securely
+3. **Tertiary**: Encrypted cloud storage or secure password manager
+
+<Note>
+Never store keys in the same location as encrypted files for the primary backup.
+</Note>
+
+### Encrypted Backups
+
+Protect your key backups with additional encryption:
+
+```bash
+# Create encrypted archive of keys
+tar -czf - keys/ | gpg -c > keys_backup.tar.gz.gpg
+
+# Restore when needed
+gpg -d keys_backup.tar.gz.gpg | tar -xzf -
+```
+
+Alternatively, use encrypted containers:
+- **VeraCrypt**: Create encrypted volumes for key storage
+- **BitLocker/FileVault**: Use OS-level encryption
+- **7-Zip with password**: Password-protected archives
+
+### Automated Backup Script
+
+Create a script to automate key backups:
+
+```bash
+#!/bin/bash
+# backup_keys.sh
+
+BACKUP_DIR="$HOME/secure_backups/encryption_keys"
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+
+mkdir -p "$BACKUP_DIR"
+cp -r keys/ "$BACKUP_DIR/keys_$TIMESTAMP/"
+
+echo "✅ Keys backed up to: $BACKUP_DIR/keys_$TIMESTAMP/"
+
+# Optional: Keep only last 5 backups
+ls -dt "$BACKUP_DIR"/keys_* | tail -n +6 | xargs rm -rf
+```
+
+## Security Considerations
+
+### Physical Security
+
+<Accordion title="Secure storage locations">
+  Store key backups in physically secure locations:
+  
+  - **Home safe**: Fireproof and waterproof safe
+  - **Bank safety deposit box**: Ultimate physical security
+  - **Secure office**: Locked filing cabinet in restricted area
+  
+  Never leave key files on unsecured devices or in publicly accessible locations.
+</Accordion>
+
+<Accordion title="USB drive security">
+  If using USB drives for key storage:
+  
+  - Use encrypted USB drives (hardware encryption preferred)
+  - Label drives cryptically (don't write "ENCRYPTION KEYS")
+  - Store drives in different physical locations
+  - Test drives periodically for corruption
+</Accordion>
+
+### Digital Security
+
+<Accordion title="File permissions">
+  Restrict access to key files on Unix-like systems:
+  
+  ```bash
+  # Make keys readable only by owner
+  chmod 700 keys/
+  chmod 600 keys/capa1/*
+  chmod 600 keys/capa2/*
+  ```
+</Accordion>
+
+<Accordion title="Avoid cloud storage (unencrypted)">
+  Never store keys in unencrypted cloud storage:
+  
+  ❌ **Don't do this:**
+  - Dropbox/Google Drive without encryption
+  - Email attachments
+  - Unencrypted chat messages
+  - Public GitHub repositories
+  
+  ✅ **Safe alternatives:**
+  - Password managers (1Password, Bitwarden, KeePass)
+  - Encrypted cloud storage (Tresorit, Sync.com)
+  - Self-hosted encrypted solutions
+</Accordion>
+
+<Accordion title="Secure deletion">
+  When removing old keys, use secure deletion:
+  
+  ```bash
+  # Linux/Mac - overwrite before deletion
+  shred -vfz -n 10 keys/capa1/old_file.key
+  
+  # Windows - use SDelete
+  sdelete -p 10 keys\capa1\old_file.key
+  ```
+</Accordion>
+
+### Organizational Security
+
+<Accordion title="Key access control">
+  Implement strict access controls:
+  
+  - **Document who has access**: Maintain a list of authorized personnel
+  - **Use key custodians**: Designate specific people responsible for keys
+  - **Implement dual control**: Require two people to access keys
+  - **Audit access**: Log who accesses keys and when
+</Accordion>
+
+<Accordion title="Key rotation policy">
+  Consider establishing a key rotation schedule:
+  
+  1. Decrypt files with old keys
+  2. Re-encrypt with newly generated keys
+  3. Securely delete old keys after verification
+  4. Update backup locations with new keys
+  
+  Recommended rotation frequency:
+  - **High security**: Every 3-6 months
+  - **Medium security**: Annually
+  - **Low security**: When personnel changes occur
+</Accordion>
+
+## What Happens If Keys Are Lost
+
+### The Reality of Lost Keys
+
+<Warning>
+**Keys cannot be recovered.** If you lose both layer keys for a file, that file is permanently encrypted and cannot be decrypted by anyone, including the original creator.
+</Warning>
+
+Fernet encryption is designed to be **cryptographically secure**, which means:
+
+- No "master key" exists
+- No "password reset" option
+- No "recovery mode"
+- No backdoor or bypass method
+
+### Partial Key Loss Scenarios
+
+<Accordion title="Lost layer 1 key (capa1)">
+  **Result**: File cannot be decrypted
+  
+  Even if you have the layer 2 key, you cannot complete the decryption process:
+  
+  ```python
+  # Decryption requires BOTH keys
+  first_decryption = fernet2.decrypt(file)      # ✅ Works with capa2 key
+  second_decryption = fernet1.decrypt(first_decryption)  # ❌ Fails without capa1 key
+  ```
+  
+  The file remains encrypted with the layer 1 encryption intact.
+</Accordion>
+
+<Accordion title="Lost layer 2 key (capa2)">
+  **Result**: File cannot be decrypted
+  
+  The layer 2 encryption is the outer layer and must be removed first. Without it, you can't access the layer 1 encrypted data.
+</Accordion>
+
+<Accordion title="Lost keys for some files">
+  **Result**: Only affects those specific files
+  
+  Since each file has unique keys:
+  - Files with intact keys can still be decrypted
+  - Files with lost keys are permanently inaccessible
+  - Other encrypted files remain secure
+</Accordion>
+
+### Prevention is Essential
+
+<Steps>
+  <Step title="Never encrypt without backup keys">
+    Always create and verify key backups BEFORE deleting original files.
+  </Step>
+
+  <Step title="Test recovery process">
+    Periodically verify you can decrypt files using only your backups.
+  </Step>
+
+  <Step title="Document key locations">
+    Maintain a secure document listing where keys are stored.
+  </Step>
+
+  <Step title="Implement redundancy">
+    Use multiple backup locations to minimize single points of failure.
+  </Step>
+</Steps>
+
+### Recovery Options (None)
+
+If keys are lost, these are your only options:
+
+1. **Check all backup locations**: Thoroughly search all possible backup storage
+2. **Check logs**: Review `logs_encoded.txt` for encryption records (doesn't contain keys)
+3. **File recovery tools**: If keys were recently deleted, undelete tools might recover them
+4. **Accept data loss**: If keys are truly gone, the data cannot be recovered
+
+<Note>
+Professional data recovery services cannot help with cryptographically secure encryption when keys are lost.
+</Note>
+
+## Key Management Checklist
+
+Use this checklist after every encryption operation:
+
+- [ ] Verified key files exist in `keys/capa1/` and `keys/capa2/`
+- [ ] Created immediate backup of `keys/` directory
+- [ ] Verified backup contains all key files
+- [ ] Stored backup in secure location
+- [ ] Created second backup in different location
+- [ ] Tested decryption using backup keys
+- [ ] Documented encryption date and key locations
+- [ ] Set restricted file permissions on keys
+- [ ] Scheduled next key backup
+- [ ] Updated key access log (if applicable)
+
+## Recommended Tools
+
+### Password Managers
+
+Store keys as secure notes:
+
+- **1Password**: Family/business vaults with sharing controls
+- **Bitwarden**: Self-hostable, open-source
+- **KeePassXC**: Offline, no cloud dependency
+
+### Encryption Tools
+
+- **GPG/OpenPGP**: Command-line encryption for key archives
+- **VeraCrypt**: Encrypted volumes for key storage
+- **Cryptomator**: Cloud storage encryption
+
+### Backup Solutions
+
+- **rsync**: Automated sync to remote servers
+- **Restic**: Encrypted, deduplicated backups
+- **Borg**: Efficient encrypted backups
+
+## Compliance Considerations
+
+If using this encryption system for business or compliance purposes:
+
+- **Document key management procedures**: Written policies for key handling
+- **Key escrow**: Consider escrowing keys with trusted third parties
+- **Audit trails**: Log all key access and usage
+- **Regular audits**: Verify key storage and backup procedures
+- **Incident response**: Plan for key compromise scenarios
+- **Data retention**: Align key retention with encrypted data retention policies
+
+<Warning>
+Consult with legal and security professionals for compliance with regulations like GDPR, HIPAA, or SOC 2.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Encrypt Files" icon="lock" href="/usage/encryption">
+    Learn how to encrypt files with double-layer protection
+  </Card>
+  <Card title="Decrypt Files" icon="lock-open" href="/usage/decryption">
+    Understand the decryption process and GUI workflow
+  </Card>
+</CardGroup>

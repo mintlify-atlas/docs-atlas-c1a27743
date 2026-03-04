@@ -1,0 +1,193 @@
+---
+title: Installation
+description: Set up Fernet File Encryption on your system with Python and the cryptography library
+---
+
+## Prerequisites
+
+Before installing Fernet File Encryption, ensure you have the following:
+
+### Python 3.x
+
+The tool requires Python 3.x or higher. Check your Python version:
+
+```bash Terminal
+python --version
+# or
+python3 --version
+```
+
+You should see output like `Python 3.8.0` or higher.
+
+<Accordion title="Don't have Python installed?">
+  Download and install Python from [python.org](https://www.python.org/downloads/). Make sure to check "Add Python to PATH" during installation on Windows.
+</Accordion>
+
+### Tkinter GUI library
+
+The tool uses `tkinter` for its graphical file selection dialogs. This library is included by default with Python on Windows and most Linux distributions.
+
+<Tabs>
+  <Tab title="Windows">
+    `tkinter` is included automatically with Python installations on Windows. No additional setup required.
+  </Tab>
+  
+  <Tab title="Linux">
+    If `tkinter` is not installed, install it using your package manager:
+    
+    ```bash Ubuntu/Debian
+    sudo apt-get install python3-tk
+    ```
+    
+    ```bash Fedora/RHEL
+    sudo dnf install python3-tkinter
+    ```
+  </Tab>
+  
+  <Tab title="macOS">
+    `tkinter` is included with Python installations on macOS. No additional setup required.
+  </Tab>
+</Tabs>
+
+## Installation steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Fernet File Encryption repository to your local machine:
+    
+    ```bash Terminal
+    git clone https://github.com/Linuxero18/cifrado_fernet.git
+    cd cifrado_fernet
+    ```
+    
+    This creates a `cifrado_fernet` directory containing the encryption scripts.
+  </Step>
+  
+  <Step title="Install the cryptography library">
+    Install the required `cryptography` package using pip:
+    
+    ```bash Terminal
+    pip install cryptography
+    ```
+    
+    Or if you use Python 3 explicitly:
+    
+    ```bash Terminal
+    pip3 install cryptography
+    ```
+    
+    <Note>
+    The `cryptography` library provides the Fernet encryption implementation. It's the only external dependency required.
+    </Note>
+  </Step>
+  
+  <Step title="Verify the installation">
+    Confirm that the scripts are ready to run by listing the directory contents:
+    
+    ```bash Terminal
+    ls -l
+    ```
+    
+    You should see:
+    - `encoded.py` - The encryption script
+    - `decoded.py` - The decryption script
+    - `README.md` - Project documentation
+  </Step>
+  
+  <Step title="Test the setup">
+    Verify that Python can import the cryptography library:
+    
+    ```bash Terminal
+    python -c "from cryptography.fernet import Fernet; print('Installation successful!')"
+    ```
+    
+    If you see `Installation successful!`, you're ready to use the tool.
+  </Step>
+</Steps>
+
+## Directory structure
+
+After installation, your project directory contains:
+
+```
+cifrado_fernet/
+├── encoded.py               # Encryption script
+├── decoded.py               # Decryption script with GUI
+└── README.md                # Project documentation
+```
+
+When you run the scripts for the first time, these directories are created automatically:
+
+```
+cifrado_fernet/
+├── keys/                    # Generated encryption keys
+│   ├── capa1/              # First layer keys
+│   └── capa2/              # Second layer keys
+├── files_encoded/           # Encrypted files (.encoded)
+├── files_decoded/           # Decrypted output files
+└── logs_encoded.txt         # Encryption operation logs
+```
+
+<Note>
+You don't need to create these directories manually. The scripts handle directory creation automatically using `os.makedirs(..., exist_ok=True)`.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="ModuleNotFoundError: No module named 'cryptography'">
+    The cryptography library is not installed. Run:
+    
+    ```bash
+    pip install cryptography
+    ```
+    
+    If you have multiple Python versions, ensure you're using the same Python interpreter:
+    
+    ```bash
+    python -m pip install cryptography
+    ```
+  </Accordion>
+  
+  <Accordion title="ModuleNotFoundError: No module named 'tkinter'">
+    On Linux systems, `tkinter` may need to be installed separately:
+    
+    ```bash Ubuntu/Debian
+    sudo apt-get install python3-tk
+    ```
+    
+    ```bash Fedora/RHEL
+    sudo dnf install python3-tkinter
+    ```
+  </Accordion>
+  
+  <Accordion title="Permission denied when running scripts">
+    On Unix-like systems, you may need to make the scripts executable:
+    
+    ```bash
+    chmod +x encoded.py decoded.py
+    ```
+    
+    Then run with:
+    
+    ```bash
+    ./encoded.py
+    ```
+  </Accordion>
+  
+  <Accordion title="python: command not found">
+    Try using `python3` instead:
+    
+    ```bash
+    python3 encoded.py
+    ```
+    
+    Or add Python to your system PATH.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<Card title="Quick start guide" icon="rocket" href="/quickstart">
+  Learn how to encrypt and decrypt your first file
+</Card>

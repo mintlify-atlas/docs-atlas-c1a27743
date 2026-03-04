@@ -1,0 +1,419 @@
+---
+title: 'File Structure'
+description: 'Directory layout, naming conventions, and file organization'
+---
+
+## Directory Layout
+
+The Fernet File Encryption tool creates a structured directory hierarchy to organize encrypted files, decrypted files, keys, and logs.
+
+### Complete Directory Tree
+
+```
+project_root/
+├── encoded.py                 # Encryption script
+├── decoded.py                 # Decryption script with GUI
+├── logs_encoded.txt          # Encryption operation logs
+│
+├── keys/                     # Encryption keys directory
+│   ├── capa1/               # First layer encryption keys
+│   │   ├── Documents_report_pdf.key
+│   │   ├── Photos_vacation_jpg.key
+│   │   └── ...more keys
+│   │
+│   └── capa2/               # Second layer encryption keys
+│       ├── Documents_report_pdf.key
+│       ├── Photos_vacation_jpg.key
+│       └── ...more keys
+│
+├── files_encoded/           # Encrypted files output
+│   ├── Documents_report_pdf.encoded
+│   ├── Photos_vacation_jpg.encoded
+│   └── ...more encrypted files
+│
+└── files_decoded/           # Decrypted files output
+    ├── Documents_report.pdf
+    ├── Photos_vacation.jpg
+    └── ...more decrypted files
+```
+
+## Directory Creation
+
+### Automatic Directory Generation
+
+Directories are created automatically when you run the encryption script (encoded.py:9-12):
+
+```python
+os.makedirs("./keys", exist_ok=True)
+os.makedirs("./keys/capa1", exist_ok=True)
+os.makedirs("./keys/capa2", exist_ok=True)
+os.makedirs("./files_encoded", exist_ok=True)
+```
+
+The `exist_ok=True` parameter ensures the script won't fail if directories already exist, making it safe to run multiple times.
+
+<Info>
+The `files_decoded/` directory is created on-demand during decryption (decoded.py:149).
+</Info>
+
+### Directory Permissions
+
+<Warning>
+On Unix-like systems (Linux, macOS), consider restricting permissions on the `keys/` directory:
+
+```bash
+chmod 700 keys/          # Owner only: read, write, execute
+chmod 600 keys/*/*.key   # Owner only: read, write
+```
+
+This prevents unauthorized users from reading your encryption keys.
+</Warning>
+
+## Naming Conventions
+
+### The `nombre_unico()` Function
+
+The tool uses a specialized function to generate unique, descriptive filenames (encoded.py:14-18):
+
+```python
+def nombre_unico(ruta_padre):
+    carpeta_padre = os.path.basename(os.path.dirname(ruta_padre))
+    archivo_sin_ext = os.path.splitext(os.path.basename(ruta_padre))[0]
+    archivo_ext = os.path.splitext(ruta_padre)[1][1:]
+    return f"{carpeta_padre}_{archivo_sin_ext}_{archivo_ext}".replace(" ", "_")
+```
+
+### Naming Algorithm Breakdown
+
+Given an original file path:
+```
+/home/user/Documents/Q1 Report.pdf
+```
+
+The function extracts:
+
+1. **Parent Directory**: `Documents`
+2. **Filename (no extension)**: `Q1 Report`
+3. **Extension (no dot)**: `pdf`
+
+Combines into:
+```
+Documents_Q1 Report_pdf
+```
+
+Replaces spaces with underscores:
+```
+Documents_Q1_Report_pdf
+```
+
+### Naming Examples
+
+| Original Path | Generated Name |
+|---------------|----------------|
+| `/home/user/Documents/report.pdf` | `Documents_report_pdf` |
+| `/photos/vacation/beach.jpg` | `vacation_beach_jpg` |
+| `/work/project/data.csv` | `project_data_csv` |
+| `/files/my document.docx` | `files_my_document_docx` |
+
+<Note>
+This naming convention preserves context about the file's origin (parent directory) while ensuring filesystem compatibility (no spaces or special characters).
+</Note>
+
+## File Extensions
+
+### `.encoded` Extension
+
+Encrypted files receive the `.encoded` extension (encoded.py:36):
+
+```python
+with open(f'./files_encoded/{name_file}.encoded', 'wb') as f:
+    f.write(second_encryption)
+```
+
+**Example transformations:**
+
+```
+Original:  Documents_report_pdf
+Encrypted: Documents_report_pdf.encoded
+```
+
+### `.key` Extension
+
+Encryption keys use the `.key` extension:
+
+```
+keys/capa1/Documents_report_pdf.key
+keys/capa2/Documents_report_pdf.key
+```
+
+### Extension Validation
+
+The decryption script validates file extensions before processing (decoded.py:12-16):
+
+```python
+archivos_validos = [ruta for ruta in files_encoded if ruta.endswith(".encoded")]
+
+if not archivos_validos:
+    messagebox.showwarning("Advertencia", "Selecciona archivos .encoded válidos.")
+    sys.exit(0)
+```
+
+<Warning>
+Only files with the `.encoded` extension can be decrypted. This prevents accidental attempts to decrypt non-encrypted files.
+</Warning>
+
+## Filename Preservation
+
+### Original Filename Restoration
+
+The decryption process reconstructs the original filename from the encoded name (decoded.py:159-171):
+
+```python
+# Remove .encoded extension
+nombre_base = os.path.basename(ruta).replace(".encoded", ")
+
+# Extract original extension
+if "_" in nombre_base:
+    partes = nombre_base.rsplit("_", 1)
+    if len(partes) == 2:
+        nombre_sin_ext = partes[0]
+        extension = partes[1]
+        name_file = f"{nombre_sin_ext}.{extension}"
+    else:
+        name_file = nombre_base
+else:
+    name_file = nombre_base
+```
+
+### Restoration Examples
+
+| Encoded Filename | Decrypted Filename |
+|------------------|--------------------|
+| `Documents_report_pdf.encoded` | `Documents_report.pdf` |
+| `vacation_beach_jpg.encoded` | `vacation_beach.jpg` |
+| `project_data_csv.encoded` | `project_data.csv` |
+| `my_document_docx.encoded` | `my_document.docx` |
+
+<Info>
+The algorithm splits on the **last underscore** to extract the extension, preserving any underscores in the original filename.
+</Info>
+
+## Key-File Correspondence
+
+Each encrypted file has exactly two corresponding key files with matching base names:
+
+```
+Encrypted File:
+  files_encoded/Documents_report_pdf.encoded
+
+Corresponding Keys:
+  keys/capa1/Documents_report_pdf.key  ← First layer key
+  keys/capa2/Documents_report_pdf.key  ← Second layer key
+```
+
+This 1:1:1 correspondence makes key management straightforward:
+
+- Easy to identify which keys belong to which file
+- Simplifies backup and archival procedures
+- Reduces risk of using wrong keys
+
+## Logs File Structure
+
+### `logs_encoded.txt`
+
+The encryption process maintains an append-only log file (encoded.py:45-46):
+
+```python
+with open(f'./logs_encoded.txt', 'a', encoding='utf-8') as logs:
+    logs.write(str(f"✅ Cifrado doble completado para el archivo: {name_file}  -->  ruta_origen: {os.path.dirname(ruta)}\n"))
+```
+
+### Log Entry Format
+
+```
+✅ Cifrado doble completado para el archivo: Documents_report_pdf  -->  ruta_origen: /home/user/Documents
+✅ Cifrado doble completado para el archivo: vacation_beach_jpg  -->  ruta_origen: /home/user/Photos/vacation
+✅ Cifrado doble completado para el archivo: project_data_csv  -->  ruta_origen: /home/user/Work/project
+```
+
+Each entry contains:
+- ✅ Success indicator
+- Generated filename (without .encoded extension)
+- Original file path (directory only)
+
+<Note>
+Logs help track which files have been encrypted and their original locations, useful for auditing and recovery operations.
+</Note>
+
+## Storage Considerations
+
+### Disk Space Requirements
+
+Encrypted files are larger than originals due to:
+
+1. **Fernet Overhead**: ~33% per encryption layer
+2. **Base64 Encoding**: Additional ~33% size increase
+3. **HMAC Signature**: Additional 32 bytes per layer
+4. **Timestamp + IV**: Additional 24 bytes per layer
+
+**Example calculation:**
+
+```
+Original file:  1.0 MB
+After capa1:    ~1.33 MB (33% overhead)
+After capa2:    ~1.77 MB (33% overhead again)
+Total overhead: ~77%
+```
+
+<Warning>
+Ensure you have sufficient disk space:
+- Encrypted files: ~1.8x original size
+- Keys: Negligible (~44 bytes per key)
+- Logs: Grows linearly with number of encrypted files
+
+**Recommended**: Reserve at least **2x the total size** of files you plan to encrypt.
+</Warning>
+
+## File Organization Best Practices
+
+### Recommended Workflow
+
+**1. Separation of Concerns**
+
+```
+project/
+├── scripts/          # encrypted.py, decrypted.py
+├── data/            # Source files to encrypt
+├── encrypted/       # Encrypted output
+├── keys/            # Encryption keys (sensitive!)
+└── decrypted/       # Decryption output
+```
+
+**2. Backup Strategy**
+
+```bash
+# Backup keys separately from encrypted data
+tar -czf keys-backup-$(date +%Y%m%d).tar.gz keys/
+
+# Store backup on different physical device
+mv keys-backup-*.tar.gz /mnt/secure-usb/
+```
+
+**3. Version Control Exclusions**
+
+Add to `.gitignore`:
+
+```
+# Never commit keys!
+keys/
+*.key
+
+# Sensitive data
+files_encoded/
+files_decoded/
+logs_encoded.txt
+
+# Original files
+*.pdf
+*.docx
+*.jpg
+*.png
+```
+
+<Warning>
+**Critical**: Never commit encryption keys to version control. Add `keys/` to `.gitignore` before your first commit.
+</Warning>
+
+## File Operations
+
+### Reading Files
+
+**Binary mode** is essential for preserving all file types (encoded.py:30-31):
+
+```python
+with open(ruta, 'rb') as f:
+    file = f.read()
+```
+
+- `'rb'` = read binary mode
+- Works with any file type: text, images, executables, archives
+- Preserves exact byte sequence
+
+### Writing Files
+
+**Binary mode** for output files (encoded.py:36-37):
+
+```python
+with open(f'./files_encoded/{name_file}.encoded', 'wb') as f:
+    f.write(second_encryption)
+```
+
+- `'wb'` = write binary mode
+- Ensures byte-perfect output
+- No text encoding conversions
+
+### Writing Logs
+
+**Text mode with UTF-8** for human-readable logs (encoded.py:45-46):
+
+```python
+with open(f'./logs_encoded.txt', 'a', encoding='utf-8') as logs:
+    logs.write(str(f"✅ Cifrado doble..."))
+```
+
+- `'a'` = append mode (doesn't overwrite existing logs)
+- `encoding='utf-8'` = supports emoji and international characters
+
+## File Structure Summary
+
+<CardGroup cols={2}>
+  <Card title="keys/" icon="key">
+    Contains two subdirectories (`capa1/`, `capa2/`) with encryption keys. **Most sensitive directory** - requires strict access control.
+  </Card>
+  
+  <Card title="files_encoded/" icon="lock">
+    Stores double-encrypted files with `.encoded` extension. Safe to store in cloud or untrusted locations.
+  </Card>
+  
+  <Card title="files_decoded/" icon="lock-open">
+    Contains decrypted files restored with original extensions. **Sensitive** - contains unencrypted data.
+  </Card>
+  
+  <Card title="logs_encoded.txt" icon="file-lines">
+    Append-only log tracking all encryption operations with timestamps and original paths.
+  </Card>
+</CardGroup>
+
+## Cleanup and Maintenance
+
+### After Successful Encryption
+
+```bash
+# Verify encryption succeeded
+ls -lh files_encoded/
+
+# Backup keys securely
+cp -r keys/ /path/to/secure/backup/
+
+# Optionally remove original files
+# WARNING: Ensure you have backups first!
+# rm /original/file/location/*
+```
+
+### After Successful Decryption
+
+```bash
+# Verify decrypted files
+ls -lh files_decoded/
+
+# Compare with original if available
+md5sum original/file.pdf
+md5sum files_decoded/file.pdf
+
+# Move decrypted files to desired location
+mv files_decoded/* /destination/path/
+```
+
+<Info>
+The file structure is designed for clarity and security. Each directory serves a specific purpose, making it easy to implement appropriate backup and access control strategies.
+</Info>

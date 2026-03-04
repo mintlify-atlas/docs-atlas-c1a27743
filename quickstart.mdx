@@ -1,80 +1,361 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Encrypt and decrypt your first file with Fernet File Encryption in minutes
 ---
 
-## Get started in three steps
+This guide walks you through encrypting and decrypting a file using the double-layer Fernet encryption tool.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before starting, ensure you have:
+
+- Python 3.x installed
+- The `cryptography` library installed (`pip install cryptography`)
+- Cloned the repository and navigated to the project directory
+
+See the [installation guide](/installation) if you haven't set these up yet.
+
+## Encrypting your first file
+
+<Steps>
+  <Step title="Run the encryption script">
+    From the project directory, execute the encryption script:
+    
+    ```bash Terminal
+    python encoded.py
+    ```
+    
+    A file selection dialog will appear immediately.
+  </Step>
+  
+  <Step title="Select files to encrypt">
+    In the file dialog window:
+    
+    1. Navigate to the file(s) you want to encrypt
+    2. Select one or multiple files (hold Ctrl/Cmd for multiple selection)
+    3. Click "Open"
+    
+    <Note>
+    You can encrypt files of any type: documents, images, videos, archives, etc.
+    </Note>
+  </Step>
+  
+  <Step title="Encryption process">
+    The script processes each selected file:
+    
+    1. Generates two unique encryption keys (capa1 and capa2)
+    2. Applies the first layer of Fernet encryption
+    3. Applies the second layer of Fernet encryption
+    4. Saves the encrypted file and keys
+    
+    You'll see progress output in the terminal:
+    
+    ```bash Terminal output
+    ✅ Cifrado doble completado para el archivo: Documents_report_pdf  -->  ruta_origen: /home/user/Documents
+    ```
+  </Step>
+  
+  <Step title="Verify the output">
+    After encryption completes, check the created directories:
+    
+    ```bash Terminal
+    ls -R keys/ files_encoded/
+    ```
+    
+    You should see:
+    
+    **Encrypted file:**
+    ```
+    files_encoded/
+    └── Documents_report_pdf.encoded
+    ```
+    
+    **Encryption keys:**
+    ```
+    keys/
+    ├── capa1/
+    │   └── Documents_report_pdf.key
+    └── capa2/
+        └── Documents_report_pdf.key
+    ```
+    
+    **Operation log:**
+    ```bash View the log
+    cat logs_encoded.txt
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+**Save your encryption keys** - The keys in `keys/capa1/` and `keys/capa2/` are required to decrypt your files. Back them up to a secure location immediately.
+</Warning>
+
+## Understanding file naming
+
+The encryption script generates unique filenames to prevent collisions:
+
+**Original file:** `/home/user/Documents/report.pdf`
+
+**Encrypted filename:** `Documents_report_pdf.encoded`
+
+**Key files:**
+- `keys/capa1/Documents_report_pdf.key`
+- `keys/capa2/Documents_report_pdf.key`
+
+The naming format is: `{parent_folder}_{filename}_{extension}` with spaces replaced by underscores.
+
+## Decrypting your file
+
+Now let's decrypt the file we just encrypted.
+
+<Steps>
+  <Step title="Run the decryption script">
+    Execute the decryption script:
+    
+    ```bash Terminal
+    python decoded.py
+    ```
+    
+    A file selection dialog will appear.
+  </Step>
+  
+  <Step title="Select encrypted files">
+    In the file dialog:
+    
+    1. Navigate to the `files_encoded/` directory
+    2. Select one or more `.encoded` files
+    3. Click "Open"
+    
+    <Note>
+    The script validates that you've selected `.encoded` files. Other file types will be rejected.
+    </Note>
+  </Step>
+  
+  <Step title="Enter encryption keys">
+    A GUI window appears with fields for the encryption keys.
+    
+    You need to provide both keys for each file:
+    
+    1. **Clave capa 2** - Open `keys/capa2/{filename}.key` in a text editor and copy the key
+    2. **Clave capa 1** - Open `keys/capa1/{filename}.key` in a text editor and copy the key
+    3. Paste each key into the corresponding field
+    4. Click "Descifrar este archivo" or press Enter
+    
+    <Accordion title="How to read key files from terminal">
+      View the key contents with `cat`:
+      
+      ```bash Terminal
+      cat keys/capa2/Documents_report_pdf.key
+      cat keys/capa1/Documents_report_pdf.key
+      ```
+      
+      Copy the entire output (including all characters) for each key.
+    </Accordion>
+  </Step>
+  
+  <Step title="Decryption process">
+    The script decrypts the file in reverse order:
+    
+    1. Applies capa2 key to remove the second encryption layer
+    2. Applies capa1 key to remove the first encryption layer
+    3. Restores the original filename and extension
+    4. Saves the decrypted file to `files_decoded/`
+    
+    Success message:
+    ```
+    ✅ Documents_report_pdf.encoded descifrado correctamente.
+    ```
+    
+    Terminal output:
+    ```bash
+    ✅ Archivo restaurado correctamente: ./files_decoded/Documents_report.pdf
+    ```
+  </Step>
+  
+  <Step title="Access your decrypted file">
+    Find your restored file in the `files_decoded/` directory:
+    
+    ```bash Terminal
+    ls files_decoded/
+    ```
+    
+    The file is restored with its original name and extension:
+    ```
+    files_decoded/
+    └── Documents_report.pdf
+    ```
+    
+    Open and verify that the file is intact.
+  </Step>
+</Steps>
+
+## Batch processing multiple files
+
+The tool supports encrypting or decrypting multiple files in one operation.
+
+### Batch encryption
+
+1. Run `python encoded.py`
+2. In the file dialog, select multiple files (Ctrl+Click or Cmd+Click)
+3. All files are encrypted with unique keys automatically
+
+### Batch decryption
+
+1. Run `python decoded.py`
+2. Select multiple `.encoded` files
+3. The GUI processes files sequentially:
+   - Enter keys for the first file
+   - Click "Descifrar este archivo"
+   - The GUI automatically moves to the next file
+   - Repeat until all files are processed
+
+Progress indicator shows: `Archivo 2 de 5`
+
+<Note>
+Each file in a batch operation uses its own unique keys. You'll need to provide the correct key pair for each file during batch decryption.
+</Note>
+
+## Code walkthrough
+
+Here's how the double-layer encryption works under the hood:
+
+### Encryption (encoded.py:24-34)
+
+```python Encryption process
+# Generate two unique keys
+key_capa1 = Fernet.generate_key()
+fernet1 = Fernet(key_capa1)
+
+key_capa2 = Fernet.generate_key()
+fernet2 = Fernet(key_capa2)
+
+# Read the original file
+with open(ruta, 'rb') as f:
+    file = f.read()
+
+# Apply double encryption
+first_encryption = fernet1.encrypt(file)
+second_encryption = fernet2.encrypt(first_encryption)
+```
+
+### Decryption (decoded.py:154-156)
+
+```python Decryption process
+# Read encrypted file
+with open(ruta, 'rb') as f:
+    file = f.read()
+
+# Decrypt in reverse order: capa2 first, then capa1
+first_decryption = fernet2.decrypt(file)
+second_decryption = fernet1.decrypt(first_decryption)
+```
+
+<Warning>
+The decryption order matters. You must decrypt with **capa2 first, then capa1** (reverse of encryption order).
+</Warning>
+
+## Common workflows
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion title="Encrypting sensitive documents before cloud storage">
+    1. Encrypt your files with `python encoded.py`
+    2. Upload the `.encoded` files from `files_encoded/` to cloud storage
+    3. Store the keys from `keys/` in a secure local location (DO NOT upload keys to cloud)
+    4. Delete the original unencrypted files if desired
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+  
+  <Accordion title="Sharing encrypted files securely">
+    1. Encrypt the file with `python encoded.py`
+    2. Send the `.encoded` file through email or file transfer
+    3. Share the keys through a separate secure channel (encrypted messaging app)
+    4. Recipient uses `python decoded.py` with the provided keys
+  </Accordion>
+  
+  <Accordion title="Creating encrypted backups">
+    1. Collect files to backup in a directory
+    2. Run `python encoded.py` and select all files
+    3. Store `.encoded` files on backup media
+    4. Keep keys in a separate secure backup location
+    5. Test decryption periodically to ensure keys remain valid
   </Accordion>
 </AccordionGroup>
 
-### Step 2: Deploy your changes
+## Troubleshooting
 
 <AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+  <Accordion title="Error: Clave inválida">
+    This error occurs when:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
+    - The key is incorrect or incomplete
+    - The key was modified or corrupted
+    - You're using keys from a different file
+    - The encrypted file was modified after encryption
+    
+    **Solution:** Verify you're using the exact keys from `keys/capa1/` and `keys/capa2/` for the corresponding filename.
+  </Accordion>
+  
+  <Accordion title="File dialog doesn't appear">
+    The GUI might be hidden behind other windows. Check your taskbar or try:
+    
+    - Alt+Tab (Windows/Linux) or Cmd+Tab (macOS) to switch to the dialog
+    - Minimize other windows
+    - Run the script again
+  </Accordion>
+  
+  <Accordion title="Decrypted file is corrupted">
+    Possible causes:
+    
+    - Used wrong keys or wrong key order
+    - The `.encoded` file was modified or corrupted
+    - The original encryption process was interrupted
+    
+    **Solution:** Ensure you're using the correct keys in the right fields (capa2 then capa1) and the `.encoded` file is intact.
+  </Accordion>
+  
+  <Accordion title="Can't find my keys">
+    Keys are stored in:
+    
+    ```
+    keys/
+    ├── capa1/{filename}.key
+    └── capa2/{filename}.key
+    ```
+    
+    The filename matches your encrypted file without the `.encoded` extension.
+    
+    **Prevention:** Always back up the entire `keys/` directory immediately after encryption.
   </Accordion>
 </AccordionGroup>
 
-### Step 3: Go live
+## Security best practices
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+<CardGroup cols={2}>
+  <Card title="Back up keys immediately" icon="shield-check">
+    Copy the `keys/` directory to a secure location after every encryption operation
+  </Card>
+  
+  <Card title="Separate key storage" icon="vault">
+    Never store keys with encrypted files. Use separate storage locations
+  </Card>
+  
+  <Card title="Secure key transmission" icon="lock">
+    Share keys through encrypted channels separate from the encrypted files
+  </Card>
+  
+  <Card title="Test decryption" icon="check-circle">
+    Verify you can decrypt files before deleting originals
+  </Card>
+</CardGroup>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+You've successfully encrypted and decrypted your first file. Explore more:
 
-<CardGroup cols={2}>
+- Experiment with encrypting different file types (images, videos, archives)
+- Try batch processing multiple files at once
+- Set up an automated backup workflow with encryption
+- Review the [source code](https://github.com/Linuxero18/cifrado_fernet) to understand the implementation
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Warning>
+**Remember:** Without your encryption keys, there is no way to recover encrypted files. Always maintain secure backups of your `keys/` directory.
+</Warning>

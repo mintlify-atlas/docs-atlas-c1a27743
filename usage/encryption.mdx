@@ -1,0 +1,253 @@
+---
+title: 'Encrypting Files'
+description: 'Complete guide to encrypting files with double-layer Fernet encryption'
+---
+
+## Overview
+
+The `encoded.py` script provides a simple yet powerful way to encrypt files using double-layer Fernet encryption. Each file receives unique encryption keys for both layers, ensuring maximum security.
+
+## Running the Encryption Script
+
+To start encrypting files, run the script from your terminal:
+
+```bash
+python encoded.py
+```
+
+This will launch a file selection dialog where you can choose one or multiple files to encrypt.
+
+<Note>
+The script automatically creates all necessary directories (`keys/`, `files_encoded/`) if they don't exist.
+</Note>
+
+## File Selection GUI
+
+<Steps>
+  <Step title="Launch the script">
+    When you run `encoded.py`, a native file dialog window will appear automatically.
+    
+    ```python
+    files = filedialog.askopenfilenames(
+        title="Seleccione los archivos que deseas cifrar")
+    ```
+  </Step>
+
+  <Step title="Select files to encrypt">
+    Navigate to your files and select one or multiple files. The script supports batch operations, so you can select as many files as needed in a single session.
+  </Step>
+
+  <Step title="Confirm selection">
+    Click "Open" or "OK" to begin the encryption process. The script will process each file sequentially.
+  </Step>
+</Steps>
+
+## How Encryption Works
+
+The encryption process uses a double-layer approach for enhanced security:
+
+<Steps>
+  <Step title="Unique key generation">
+    For each file, the script generates two unique Fernet keys:
+    
+    ```python
+    key_capa1 = Fernet.generate_key()  # First layer key
+    key_capa2 = Fernet.generate_key()  # Second layer key
+    ```
+  </Step>
+
+  <Step title="First encryption layer">
+    The original file is read and encrypted with the first key:
+    
+    ```python
+    with open(ruta, 'rb') as f:
+        file = f.read()
+    
+    first_encryption = fernet1.encrypt(file)
+    ```
+  </Step>
+
+  <Step title="Second encryption layer">
+    The already-encrypted data is encrypted again with the second key:
+    
+    ```python
+    second_encryption = fernet2.encrypt(first_encryption)
+    ```
+  </Step>
+
+  <Step title="Save encrypted file">
+    The double-encrypted file is saved with a `.encoded` extension in the `files_encoded/` directory.
+  </Step>
+</Steps>
+
+## Batch Operations
+
+The script efficiently handles multiple files in a single run:
+
+```python
+for ruta in files:
+    name_file = nombre_unico(ruta)
+    # Generate unique keys
+    # Perform double encryption
+    # Save encrypted file and keys
+```
+
+Each file is processed independently with its own unique keys, ensuring that compromising one file doesn't affect others.
+
+<Tip>
+Processing multiple files at once is more efficient than running the script separately for each file.
+</Tip>
+
+## Understanding the Output
+
+### Encrypted Files
+
+Encrypted files are stored in `./files_encoded/` with the following naming convention:
+
+```
+{parent_folder}_{filename}_{extension}.encoded
+```
+
+**Example:**
+- Original: `/home/user/Documents/report.pdf`
+- Encrypted: `Documents_report_pdf.encoded`
+
+The `nombre_unico()` function creates this unique identifier:
+
+```python
+def nombre_unico(ruta_padre):
+    carpeta_padre = os.path.basename(os.path.dirname(ruta_padre))
+    archivo_sin_ext = os.path.splitext(os.path.basename(ruta_padre))[0]
+    archivo_ext = os.path.splitext(ruta_padre)[1][1:]
+    return f"{carpeta_padre}_{archivo_sin_ext}_{archivo_ext}".replace(" ", "_")
+```
+
+### Console Output
+
+As each file is processed, you'll see success messages:
+
+```
+✅ Cifrado doble completado para el archivo: Documents_report_pdf  -->  ruta_origen: /home/user/Documents
+✅ Cifrado doble completado para el archivo: Pictures_photo_jpg  -->  ruta_origen: /home/user/Pictures
+```
+
+### Log Files
+
+All encryption operations are automatically logged to `logs_encoded.txt`:
+
+```text
+✅ Cifrado doble completado para el archivo: Documents_report_pdf  -->  ruta_origen: /home/user/Documents
+✅ Cifrado doble completado para el archivo: Pictures_photo_jpg  -->  ruta_origen: /home/user/Pictures
+```
+
+<Note>
+The log file is appended to with each run, creating a permanent record of all encryption operations.
+</Note>
+
+## Key Storage Locations
+
+Encryption keys are automatically saved in organized directories:
+
+### Directory Structure
+
+```
+./keys/
+├── capa1/              # First layer encryption keys
+│   ├── Documents_report_pdf.key
+│   └── Pictures_photo_jpg.key
+└── capa2/              # Second layer encryption keys
+    ├── Documents_report_pdf.key
+    └── Pictures_photo_jpg.key
+```
+
+### Key Format
+
+Keys are stored as binary files containing base64-encoded 32-byte values:
+
+```python
+# Saving layer 1 key
+with open(f'./keys/capa1/{name_file}.key', 'wb') as keys:
+    keys.write(key_capa1)
+
+# Saving layer 2 key
+with open(f'./keys/capa2/{name_file}.key', 'wb') as keys:
+    keys.write(key_capa2)
+```
+
+<Warning>
+Both keys are required to decrypt a file. Losing either key means the file cannot be recovered.
+</Warning>
+
+## Directory Creation
+
+The script automatically creates all required directories:
+
+```python
+os.makedirs("./keys", exist_ok=True)
+os.makedirs("./keys/capa1", exist_ok=True)
+os.makedirs("./keys/capa2", exist_ok=True)
+os.makedirs("./files_encoded", exist_ok=True)
+```
+
+These directories are created relative to the script's location, so ensure you run the script from the correct working directory.
+
+## Best Practices
+
+<Steps>
+  <Step title="Verify file paths">
+    Before encrypting, ensure your files are in the correct location and you have read permissions.
+  </Step>
+
+  <Step title="Backup keys immediately">
+    After encryption, immediately back up the contents of the `keys/` directory to a secure location.
+  </Step>
+
+  <Step title="Verify encryption">
+    Check that encrypted files appear in `files_encoded/` and keys are present in both `capa1/` and `capa2/` directories.
+  </Step>
+
+  <Step title="Test decryption">
+    Before deleting original files, verify you can successfully decrypt the encrypted versions.
+  </Step>
+</Steps>
+
+## Common Issues
+
+<Accordion title="File dialog doesn't appear">
+  The tkinter dialog may appear behind other windows. Check your taskbar or minimize other applications.
+  
+  On some Linux systems, you may need to install tkinter:
+  ```bash
+  sudo apt-get install python3-tk
+  ```
+</Accordion>
+
+<Accordion title="Permission denied errors">
+  Ensure you have read permissions for the source files and write permissions for the output directories.
+</Accordion>
+
+<Accordion title="No files selected">
+  If you cancel the file dialog without selecting files, the script will process zero files and exit normally.
+</Accordion>
+
+## Security Considerations
+
+- **Unique keys per file**: Each file gets completely unique keys that are never reused
+- **AES 128-bit encryption**: Fernet uses industry-standard AES encryption in CBC mode
+- **HMAC authentication**: Built-in message authentication prevents tampering
+- **Random key generation**: Keys are generated using cryptographically secure random number generation
+
+<Warning>
+The original files are not automatically deleted. You must manually delete them if you want only the encrypted versions to exist.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Decrypt Files" icon="lock-open" href="/usage/decryption">
+    Learn how to decrypt your encrypted files using the GUI
+  </Card>
+  <Card title="Manage Keys" icon="key" href="/usage/key-management">
+    Best practices for storing and backing up encryption keys
+  </Card>
+</CardGroup>
