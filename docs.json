@@ -6,11 +6,7 @@
     "primary": "#63717a",
     "light": "#b3bcc1"
   },
-  "favicon": "/favicon.png",
-  "logo": {
-    "light": "/logo-light.png",
-    "dark": "/logo-dark.png"
-  },
+  "favicon": "https://media.brand.dev/d546c72d-b2ff-4c21-a9de-b64a1053ed62.png",
   "navbar": {
     "primary": {
       "type": "github",
